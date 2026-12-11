@@ -30,7 +30,9 @@ NS_DSIG = "http://www.w3.org/2000/09/xmldsig#"
 
 URL_DIST = {1: "https://www1.nfe.fazenda.gov.br/NFeDistribuicaoDFe/NFeDistribuicaoDFe.asmx",
             2: "https://hom1.nfe.fazenda.gov.br/NFeDistribuicaoDFe/NFeDistribuicaoDFe.asmx"}
-URL_EVENTO = {1: "https://www.nfe.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx",
+# www1 (certificado SERPRO/GlobalSign) em vez de www (Let's Encrypt "ISRG Root YR", que o
+# ca-certificates do Debian/Mozilla ainda não traz): mesmo serviço, a imagem confia na cadeia.
+URL_EVENTO = {1: "https://www1.nfe.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx",
               2: "https://hom1.nfe.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx"}
 WSDL_DIST = "http://www.portalfiscal.inf.br/nfe/wsdl/NFeDistribuicaoDFe"
 WSDL_EVENTO = "http://www.portalfiscal.inf.br/nfe/wsdl/NFeRecepcaoEvento4"

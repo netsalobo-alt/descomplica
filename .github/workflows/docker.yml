@@ -52,11 +52,9 @@ jobs:
         run: |
           docker run --rm descomplica:teste python -c '
           import ssl, urllib.request, urllib.error
-          import certifi
           c = ssl.create_default_context(); c.maximum_version = ssl.TLSVersion.TLSv1_2
-          c.load_verify_locations(certifi.where())
           for u in ["https://www1.nfe.fazenda.gov.br/NFeDistribuicaoDFe/NFeDistribuicaoDFe.asmx",
-                    "https://www.nfe.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx"]:
+                    "https://www1.nfe.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx"]:
               try:
                   urllib.request.urlopen(u, context=c, timeout=20); print("ok", u)
               except urllib.error.HTTPError as e:
