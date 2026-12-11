@@ -20,7 +20,7 @@ jobs:
           python-version: "3.12"
       - name: Testes (NF-e, relatório)
         run: |
-          pip install -r requirements.txt
+          pip install -r requirements.txt httpx
           python -m unittest discover -s tests -v
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3

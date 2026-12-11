@@ -325,6 +325,42 @@ def pedido_relatorio(request: Request, pid: int):
                         content_disposition_type="inline")
 
 
+def _apagar_pedido(p):
+    """Apaga o pedido e o .zip/.pdf dele. Pedido na fila ou baixando não sai (a tarefa ainda está rodando)."""
+    if p["status"] in ("na_fila", "baixando"):
+        return False
+    if p["arquivo"]:
+        (pedidos.ARQUIVOS / p["arquivo"]).unlink(missing_ok=True)
+        _caminho_pdf(p).unlink(missing_ok=True)
+    with db() as con:
+        con.execute("DELETE FROM pedidos WHERE id = ?", (p["id"],))
+    return True
+
+
+@app.post("/pedido/{pid}/excluir")
+def pedido_excluir(request: Request, pid: int, csrf: str = Form("")):
+    checar_csrf(request, csrf)
+    _, p = _pedido(request, pid)
+    if _apagar_pedido(p):
+        avisar(request, "Pedido excluído.")
+    else:
+        avisar(request, "Este pedido ainda está rodando. Espere terminar para excluir.", erro=True)
+    return RedirectResponse("/baixar", 303)
+
+
+@app.post("/pedidos/limpar-erros")
+def pedidos_limpar_erros(request: Request, csrf: str = Form("")):
+    u = exigir(request)
+    checar_csrf(request, csrf)
+    with db() as con:
+        lista = con.execute("SELECT * FROM pedidos WHERE status = 'erro'"
+                            + ("" if u["admin"] else " AND usuario_id = ?"),
+                            () if u["admin"] else (u["id"],)).fetchall()
+    n = sum(_apagar_pedido(dict(p)) for p in lista)
+    avisar(request, f"{n} pedido{'s' if n != 1 else ''} com erro excluído{'s' if n != 1 else ''}.")
+    return RedirectResponse("/baixar", 303)
+
+
 # --------------------------------------------------------- admin: certificados
 @app.get("/admin/certificados")
 def certificados(request: Request):

@@ -42,7 +42,10 @@
     <div class="icone erro"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#b3261e" stroke-width="2.8" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg></div>
     <h1>Não deu certo</h1>
     <p class="lead" id="msg-erro">{{ p.mensagem }}</p>
-    <a class="btn btn-cta" href="/baixar">Tentar de novo</a>
+    <div class="acoes" style="justify-content:center">
+      <a class="btn btn-cta" href="/baixar">Tentar de novo</a>
+      <form method="post" action="/pedido/{{ p.id }}/excluir" onsubmit="return confirm('Excluir este pedido?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-sec">Excluir pedido</button></form>
+    </div>
   </div>
 </div>
 <script>

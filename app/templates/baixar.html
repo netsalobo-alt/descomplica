@@ -63,7 +63,13 @@
 
 {% if historico %}
 <div class="card">
-  <h2>Últimos pedidos</h2>
+  <div class="acoes" style="justify-content:space-between;margin-bottom:16px">
+    <h2 style="margin:0">Últimos pedidos</h2>
+    {% if historico|selectattr('status','equalto','erro')|list %}
+    <form method="post" action="/pedidos/limpar-erros" onsubmit="return confirm('Excluir todos os pedidos com erro?')">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-sec btn-mini">Limpar pedidos com erro</button></form>
+    {% endif %}
+  </div>
   <div class="rolar"><table class="tabela">
     <thead><tr><th>Pedido</th><th>Situação</th><th>Notas</th>{% if user.admin %}<th class="esconde-mob">Quem pediu</th>{% endif %}<th class="esconde-mob">Quando</th><th></th></tr></thead>
     <tbody>
@@ -74,7 +80,8 @@
       <td>{{ h.total_notas if h.total_notas is not none else '—' }}</td>
       {% if user.admin %}<td class="esconde-mob">{{ h.usuario_nome or '' }}</td>{% endif %}
       <td class="muted esconde-mob">{{ h.criado_em|data }}</td>
-      <td style="text-align:right">{% if h.status == 'pronto' %}<a class="btn btn-sec btn-mini" href="/pedido/{{ h.id }}/arquivo">Baixar .zip</a>{% else %}<a class="btn btn-sec btn-mini" href="/pedido/{{ h.id }}">Ver</a>{% endif %}</td>
+      <td style="text-align:right">{% if h.status == 'pronto' %}<a class="btn btn-sec btn-mini" href="/pedido/{{ h.id }}/arquivo">Baixar .zip</a>{% else %}<a class="btn btn-sec btn-mini" href="/pedido/{{ h.id }}">Ver</a>{% endif %}
+        {% if h.status not in ('na_fila','baixando') %}<form method="post" action="/pedido/{{ h.id }}/excluir" style="display:inline" onsubmit="return confirm('Excluir este pedido{{ ' e o arquivo dele' if h.status == 'pronto' }}?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-sec btn-mini" title="Excluir pedido" aria-label="Excluir pedido">Excluir</button></form>{% endif %}</td>
     </tr>
     {% endfor %}
     </tbody>
