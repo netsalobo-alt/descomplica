@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titulo %}Entrar{% endblock %}
+{% block corpo %}
+<div class="tela-login">
+  <section class="login-arte" aria-hidden="true">
+    <img class="logo" src="/static/logo-negativa.png" alt="">
+    <div>
+      <h1>Suas notas de serviço, <em>sem complicação.</em></h1>
+      <p>Escolha a empresa e o mês. O Descomplica busca os XMLs no sistema nacional e entrega tudo num arquivo só.</p>
+    </div>
+    <svg class="ondas" viewBox="0 0 200 200" fill="none" stroke-linecap="butt">
+      <path d="M40 160 A60 60 0 0 1 160 160" stroke="#87b137" stroke-width="18"/>
+      <path d="M10 160 A90 90 0 0 1 190 160" stroke="#00386e" stroke-width="18"/>
+      <path d="M-20 160 A120 120 0 0 1 220 160" stroke="#87b137" stroke-width="18" opacity=".55"/>
+    </svg>
+  </section>
+  <section class="login-form">
+    <div class="caixa">
+      <img class="logo-mob" src="/static/logo-padrao.png" alt="Norte Telecom">
+      <p class="label" style="color:var(--highlight);margin:0 0 8px">Descomplica</p>
+      <h1>Entrar</h1>
+      <p class="muted" style="margin:0 0 28px">Use o usuário e a senha que o administrador passou para você.</p>
+      {% if erro %}<div class="aviso erro" role="alert">{{ erro }}</div>{% endif %}
+      {% if aviso %}<div class="aviso ok">{{ aviso }}</div>{% endif %}
+      <form method="post" action="/entrar">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label class="campo"><span>Usuário</span><input type="text" name="usuario" autocomplete="username" autocapitalize="none" required autofocus></label>
+        <label class="campo"><span>Senha</span><input type="password" name="senha" autocomplete="current-password" required></label>
+        <button class="btn btn-cta" style="width:100%;margin-top:8px">Entrar</button>
+      </form>
+      <p class="legal" style="margin-top:24px">Esqueceu a senha? Peça ao administrador do sistema para redefinir.</p>
+    </div>
+  </section>
+</div>
+{% endblock %}

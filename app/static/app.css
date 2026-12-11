@@ -1,0 +1,148 @@
+/* Descomplica — Norte Telecom (tokens do Design System Norte Telecom) */
+:root {
+  --brand-navy: #00375a; --brand-green: #87b137; --navy-deep: #002946; --navy-blue: #00386e;
+  --sky: #1a94c5; --lime-light: #d9e697; --gray-10: #e6e7e8; --gray-40: #bcbec0;
+  --surface: #ffffff; --surface-alt: #f4f5f6; --ink: #002946; --ink-muted: #56677a;
+  --line: #e6e7e8; --line-strong: #7d8b99; --highlight: #4d7a12; --focus: #1a94c5;
+  --erro: #b3261e; --erro-bg: #fdecea;
+  --r-sm: 6px; --r-md: 12px; --r-lg: 20px; --r-xl: 32px; --pill: 999px;
+  --shadow-card: 0 8px 24px rgba(0, 41, 70, .10); --shadow-lift: 0 16px 40px rgba(0, 41, 70, .18);
+  --font: "Harmonia Sans", Figtree, Calibri, system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 400 16px/24px var(--font); color: var(--ink); background: var(--surface-alt); min-height: 100vh; display: flex; flex-direction: column; }
+a { color: var(--brand-navy); }
+h1 { font-size: 32px; line-height: 38px; font-weight: 800; letter-spacing: -.02em; margin: 0 0 8px; }
+h2 { font-size: 22px; line-height: 28px; font-weight: 700; margin: 0 0 16px; }
+.lead { font-size: 18px; line-height: 26px; color: var(--ink-muted); margin: 0 0 32px; }
+.muted { color: var(--ink-muted); }
+.small { font-size: 14px; line-height: 20px; }
+.legal { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.label { font-size: 13px; line-height: 16px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ---------- cabeçalho ---------- */
+.topo { background: var(--surface); border-bottom: 1px solid var(--line); }
+.topo-in { max-width: 1120px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 24px; }
+.marca { display: flex; align-items: center; gap: 16px; text-decoration: none; }
+.marca img { height: 46px; display: block; }
+.marca .app { padding-left: 16px; border-left: 2px solid var(--gray-10); font-weight: 800; font-size: 22px; color: var(--ink); letter-spacing: -.01em; }
+.marca .app span { color: var(--highlight); }
+nav.menu { display: flex; gap: 4px; margin-left: auto; align-items: center; flex-wrap: wrap; }
+nav.menu a, nav.menu button { font: 700 15px/20px var(--font); color: var(--ink); text-decoration: none; padding: 10px 16px; border-radius: var(--pill); background: none; border: 0; cursor: pointer; }
+nav.menu a:hover, nav.menu button:hover { background: var(--surface-alt); }
+nav.menu a.ativo { background: var(--brand-navy); color: #fff; }
+nav.menu form { margin: 0; }
+
+main { flex: 1; width: 100%; max-width: 1120px; margin: 0 auto; padding: 40px 24px 64px; }
+footer { text-align: center; padding: 24px; font-size: 13px; color: var(--ink-muted); }
+
+/* ---------- cartões e formulários ---------- */
+.card { background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-card); padding: 32px; margin-bottom: 24px; }
+.passo { display: flex; gap: 16px; align-items: center; margin-bottom: 16px; }
+.passo .n { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--brand-green); color: var(--navy-deep); font-weight: 800; display: grid; place-items: center; }
+.passo h2 { margin: 0; }
+.bloco + .bloco { margin-top: 32px; padding-top: 32px; border-top: 1px solid var(--line); }
+
+label.campo { display: block; font-weight: 700; margin-bottom: 16px; }
+label.campo span { display: block; margin-bottom: 6px; }
+input[type=text], input[type=password], input[type=month], input[type=file], select {
+  width: 100%; font: 400 17px/24px var(--font); color: var(--ink); background: #fff;
+  border: 1.5px solid var(--line-strong); border-radius: var(--r-md); padding: 12px 14px; min-height: 52px; }
+input:focus, select:focus { border-color: var(--brand-navy); outline: 2px solid var(--focus); outline-offset: 0; }
+input[type=month] { max-width: 280px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; font: 700 17px/22px var(--font);
+  letter-spacing: .01em; border-radius: var(--pill); padding: 14px 28px; min-height: 52px; border: 0; cursor: pointer; text-decoration: none; }
+.btn-cta { background: var(--brand-green); color: var(--navy-deep); }
+.btn-cta:hover { filter: brightness(1.06); box-shadow: var(--shadow-card); }
+.btn-grande { font-size: 20px; padding: 18px 40px; min-height: 64px; }
+.btn-sec { background: #fff; color: var(--brand-navy); border: 1.5px solid var(--line-strong); }
+.btn-sec:hover { border-color: var(--brand-navy); }
+.btn-navy { background: var(--brand-navy); color: #fff; }
+.btn-mini { font-size: 14px; padding: 8px 14px; min-height: 36px; }
+.btn[disabled] { opacity: .6; cursor: wait; }
+.acoes { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+/* seleção de empresas em ladrilhos */
+.ladrilhos { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.ladrilho { position: relative; display: block; cursor: pointer; }
+.ladrilho input { position: absolute; opacity: 0; }
+.ladrilho .cx { display: block; border: 2px solid var(--gray-10); border-radius: var(--r-md); padding: 16px 16px 16px 52px; min-height: 76px; background: #fff; transition: .15s; }
+.ladrilho .cx::before { content: ""; position: absolute; left: 16px; top: 20px; width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--line-strong); background: #fff; }
+.ladrilho input:checked + .cx { border-color: var(--brand-green); background: #f6f9ee; }
+.ladrilho input:checked + .cx::before { background: var(--brand-green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23002946' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center/16px no-repeat; border-color: var(--brand-green); }
+.ladrilho input:focus-visible + .cx { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ladrilho b { display: block; font-size: 17px; }
+.ladrilho small { color: var(--ink-muted); font-size: 14px; }
+
+.opcoes { display: flex; gap: 12px; flex-wrap: wrap; }
+.chip { position: relative; cursor: pointer; }
+.chip input { position: absolute; opacity: 0; }
+.chip span { display: inline-block; padding: 12px 20px; border-radius: var(--pill); border: 2px solid var(--gray-10); font-weight: 700; background: #fff; }
+.chip input:checked + span { background: var(--brand-navy); border-color: var(--brand-navy); color: #fff; }
+.chip input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+details.mais { margin-top: 20px; }
+details.mais summary { cursor: pointer; font-weight: 700; color: var(--brand-navy); }
+details.mais .dentro { padding-top: 16px; }
+
+/* avisos */
+.aviso { border-radius: var(--r-md); padding: 14px 18px; margin-bottom: 24px; font-weight: 600; }
+.aviso.ok { background: #eef5e1; color: var(--navy-deep); border-left: 6px solid var(--brand-green); }
+.aviso.erro { background: var(--erro-bg); color: var(--erro); border-left: 6px solid var(--erro); }
+.aviso.info { background: #e8f4fa; color: var(--navy-deep); border-left: 6px solid var(--sky); }
+
+/* tabela */
+.tabela { width: 100%; border-collapse: collapse; font-size: 15px; }
+.tabela th { text-align: left; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-muted); padding: 10px 12px; border-bottom: 2px solid var(--line); }
+.tabela td { padding: 14px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.tabela tr:last-child td { border-bottom: 0; }
+.rolar { overflow-x: auto; }
+
+.selo { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 4px 10px; border-radius: var(--pill); white-space: nowrap; }
+.selo.pronto { background: var(--brand-green); color: var(--navy-deep); }
+.selo.baixando, .selo.na_fila { background: #e8f4fa; color: var(--navy-deep); }
+.selo.erro { background: var(--erro-bg); color: var(--erro); }
+.selo.vazio, .selo.inativo { background: var(--gray-10); color: var(--ink-muted); }
+.selo.vence { background: var(--lime-light); color: var(--navy-deep); }
+
+/* página do pedido */
+.status-grande { text-align: center; padding: 48px 32px; }
+.status-grande .icone { width: 96px; height: 96px; margin: 0 auto 24px; border-radius: 50%; display: grid; place-items: center; }
+.icone.ok { background: var(--brand-green); }
+.icone.erro { background: var(--erro-bg); }
+.icone.vazio { background: var(--gray-10); }
+.giro { width: 72px; height: 72px; margin: 0 auto 24px; border-radius: 50%; border: 7px solid var(--gray-10); border-top-color: var(--brand-green); animation: giro 1s linear infinite; }
+@keyframes giro { to { transform: rotate(360deg); } }
+.numeros { display: flex; justify-content: center; gap: 40px; margin: 24px 0 32px; flex-wrap: wrap; }
+.numeros div { text-align: center; }
+.numeros b { display: block; font-size: 48px; line-height: 52px; font-weight: 800; letter-spacing: -.03em; }
+.numeros span { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); }
+
+/* ---------- login ---------- */
+.tela-login { display: grid; grid-template-columns: 1.1fr 1fr; min-height: 100vh; }
+.login-arte { position: relative; overflow: hidden; background: var(--brand-navy); color: #fff; padding: 64px; display: flex; flex-direction: column; justify-content: space-between; }
+.login-arte .logo { width: 220px; }
+.login-arte h1 { font-size: 48px; line-height: 52px; max-width: 460px; position: relative; z-index: 1; }
+.login-arte h1 em { font-style: normal; color: var(--brand-green); }
+.login-arte p { font-size: 20px; line-height: 28px; color: #c3d0db; max-width: 440px; position: relative; z-index: 1; }
+.login-arte .ondas { position: absolute; right: -140px; bottom: -140px; width: 560px; opacity: .9; }
+.login-form { display: flex; align-items: center; justify-content: center; padding: 48px 24px; background: #fff; }
+.login-form .caixa { width: 100%; max-width: 380px; }
+.login-form .logo-mob { display: none; height: 56px; margin-bottom: 32px; }
+@media (max-width: 860px) {
+  .tela-login { grid-template-columns: 1fr; }
+  .login-arte { display: none; }
+  .login-form .logo-mob { display: block; }
+  .topo-in { flex-wrap: wrap; }
+  .marca img { height: 38px; }
+  .card { padding: 24px; }
+  h1 { font-size: 28px; line-height: 34px; }
+}
+.grade2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+@media (max-width: 700px) { .grade2 { grid-template-columns: 1fr; } }
+.senha-gerada { font: 700 22px/30px ui-monospace, Menlo, Consolas, monospace; background: var(--lime-light); padding: 6px 14px; border-radius: var(--r-sm); }
+[hidden] { display: none !important; }
+@media (max-width: 700px) { .esconde-mob { display: none; } }

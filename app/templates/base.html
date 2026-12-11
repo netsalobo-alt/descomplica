@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}Descomplica{% endblock %} · Norte Telecom</title>
+<link rel="icon" href="/static/favicon-32.png"><link rel="apple-touch-icon" href="/static/favicon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/app.css?v={{ versao }}">
+</head>
+<body>
+{% block corpo %}
+<header class="topo"><div class="topo-in">
+  <a class="marca" href="/baixar"><img src="/static/logo-padrao.png" alt="Norte Telecom"><span class="app">Descompli<span>ca</span></span></a>
+  <nav class="menu">
+    {% set p = request.url.path %}
+    <a href="/baixar" class="{{ 'ativo' if p.startswith('/baixar') or p.startswith('/pedido') }}">Baixar notas</a>
+    {% if user and user.admin %}
+    <a href="/admin/empresas" class="{{ 'ativo' if p.startswith('/admin/empresas') }}">Empresas</a>
+    <a href="/admin/certificados" class="{{ 'ativo' if p.startswith('/admin/certificados') }}">Certificados</a>
+    <a href="/admin/usuarios" class="{{ 'ativo' if p.startswith('/admin/usuarios') }}">Usuários</a>
+    {% endif %}
+    <a href="/conta" class="{{ 'ativo' if p == '/conta' }}">Minha senha</a>
+    <form method="post" action="/sair"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Sair</button></form>
+  </nav>
+</div></header>
+<main>
+  {% if aviso %}<div class="aviso ok" role="status">{{ aviso }}</div>{% endif %}
+  {% if erro %}<div class="aviso erro" role="alert">{{ erro }}</div>{% endif %}
+  {% block conteudo %}{% endblock %}
+</main>
+<footer>Descomplica · Norte Telecom · versão {{ versao }}</footer>
+{% endblock %}
+</body>
+</html>

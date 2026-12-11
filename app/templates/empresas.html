@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block titulo %}Empresas{% endblock %}
+{% block conteudo %}
+<h1>Empresas e filiais</h1>
+<p class="lead">Cada CNPJ que emite NFS-e (Belém, Ananindeua, Parauapebas...) precisa estar aqui, ligado a um certificado.</p>
+<div class="card">
+  <h2 id="titulo-form">Adicionar empresa ou filial</h2>
+  <form method="post" action="/admin/empresas" id="form-emp">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="eid" value="">
+    <div class="grade2">
+      <label class="campo"><span>Nome</span><input type="text" name="nome" required placeholder="Ex.: Norte Telecom Ananindeua"></label>
+      <label class="campo"><span>CNPJ</span><input type="text" name="cnpj" required inputmode="numeric" placeholder="00.000.000/0000-00"></label>
+      <label class="campo"><span>Município</span><input type="text" name="municipio" placeholder="Ex.: Ananindeua"></label>
+      <label class="campo"><span>Certificado usado</span>
+        <select name="certificado_id"><option value="">— sem certificado —</option>
+        {% for c in certs %}<option value="{{ c.id }}">{{ c.apelido }} ({{ c.cnpj|cnpj }})</option>{% endfor %}</select></label>
+    </div>
+    <div class="acoes"><button class="btn btn-cta">Salvar empresa</button><button type="button" class="btn btn-sec" id="cancelar" hidden>Cancelar edição</button></div>
+  </form>
+</div>
+{% if emps %}
+<div class="card">
+  <h2>Cadastradas</h2>
+  <div class="rolar"><table class="tabela">
+    <thead><tr><th>Empresa</th><th>CNPJ</th><th>Município</th><th>Certificado</th><th></th></tr></thead>
+    <tbody>
+    {% for e in emps %}
+    <tr>
+      <td><b>{{ e.nome }}</b> {% if not e.ativo %}<span class="selo inativo">Oculta</span>{% endif %}</td>
+      <td>{{ e.cnpj|cnpj }}</td>
+      <td>{{ e.municipio or '—' }}</td>
+      <td>{% if e.cert_apelido %}{{ e.cert_apelido }}{% else %}<span class="selo erro">Sem certificado</span>{% endif %}</td>
+      <td style="text-align:right;white-space:nowrap">
+        <button type="button" class="btn btn-sec btn-mini editar" data-e='{{ {"id": e.id, "nome": e.nome, "cnpj": e.cnpj, "municipio": e.municipio or "", "cert": e.certificado_id or ""}|tojson }}'>Editar</button>
+        <form method="post" action="/admin/empresas/{{ e.id }}/ativo" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="btn btn-sec btn-mini">{{ 'Ocultar' if e.ativo else 'Mostrar' }}</button></form>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
+<script>
+const f = document.getElementById('form-emp'), canc = document.getElementById('cancelar'), tit = document.getElementById('titulo-form');
+document.querySelectorAll('.editar').forEach(b => b.addEventListener('click', () => {
+  const e = JSON.parse(b.dataset.e);
+  f.eid.value = e.id; f.nome.value = e.nome; f.cnpj.value = e.cnpj; f.municipio.value = e.municipio; f.certificado_id.value = e.cert;
+  tit.textContent = 'Editar ' + e.nome; canc.hidden = false; f.scrollIntoView({behavior: 'smooth'});
+}));
+canc.addEventListener('click', () => { f.reset(); f.eid.value = ''; tit.textContent = 'Adicionar empresa ou filial'; canc.hidden = true; });
+</script>
+{% endblock %}

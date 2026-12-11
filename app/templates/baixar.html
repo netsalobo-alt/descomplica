@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block titulo %}Baixar notas{% endblock %}
+{% block conteudo %}
+<h1>Baixar notas de serviço</h1>
+<p class="lead">Escolha a empresa e o mês. Em poucos minutos o arquivo com os XMLs fica pronto.</p>
+
+{% if not empresas %}
+<div class="card"><h2>Nenhuma empresa cadastrada ainda</h2>
+  <p class="muted">{% if user.admin %}Comece cadastrando o certificado digital A1 da empresa: a empresa é criada junto.{% else %}Peça ao administrador para cadastrar as empresas e o certificado digital.{% endif %}</p>
+  {% if user.admin %}<a class="btn btn-cta" href="/admin/certificados">Cadastrar certificado</a>{% endif %}
+</div>
+{% else %}
+<form class="card" method="post" action="/baixar" id="form-baixar">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="bloco">
+    <div class="passo"><span class="n">1</span><h2>De qual empresa?</h2></div>
+    <div class="ladrilhos">
+      {% for e in empresas %}
+      <label class="ladrilho"><input type="checkbox" name="empresas" value="{{ e.id }}" checked>
+        <span class="cx"><b>{{ e.nome }}</b><small>{{ e.cnpj|cnpj }}{% if e.municipio %} · {{ e.municipio }}{% endif %}</small></span></label>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="bloco">
+    <div class="passo"><span class="n">2</span><h2>De qual mês?</h2></div>
+    <div class="opcoes" style="margin-bottom:16px">
+      <label class="chip"><input type="radio" name="modo" value="mes" checked><span>Um mês</span></label>
+      <label class="chip"><input type="radio" name="modo" value="periodo"><span>Vários meses</span></label>
+    </div>
+    <div class="grade2" style="max-width:600px">
+      <label class="campo"><span id="rot-de">Mês</span><input type="month" name="de" value="{{ mes_padrao }}" max="{{ mes_max }}" required></label>
+      <label class="campo" id="campo-ate" hidden><span>Até</span><input type="month" name="ate" value="{{ mes_padrao }}" max="{{ mes_max }}"></label>
+    </div>
+  </div>
+  <div class="bloco">
+    <div class="passo"><span class="n">3</span><h2>Quais notas?</h2></div>
+    <div class="opcoes">
+      <label class="chip"><input type="checkbox" name="autorizadas" value="1" checked><span>Autorizadas</span></label>
+      <label class="chip"><input type="checkbox" name="canceladas" value="1" checked><span>Canceladas</span></label>
+    </div>
+    <details class="mais"><summary>Mais opções</summary><div class="dentro">
+      <label class="campo" style="max-width:360px"><span>Considerar o mês pela data de</span>
+        <select name="por"><option value="emissao">Emissão (padrão)</option><option value="competencia">Competência</option></select></label>
+    </div></details>
+  </div>
+  <div class="bloco acoes">
+    <button class="btn btn-cta btn-grande" id="btn-baixar">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16"/></svg>
+      Baixar notas</button>
+    <span class="muted small">Vem um .zip com os XMLs separados por empresa e mês, mais uma planilha de resumo.</span>
+  </div>
+</form>
+{% endif %}
+
+{% if historico %}
+<div class="card">
+  <h2>Últimos pedidos</h2>
+  <div class="rolar"><table class="tabela">
+    <thead><tr><th>Pedido</th><th>Situação</th><th>Notas</th>{% if user.admin %}<th class="esconde-mob">Quem pediu</th>{% endif %}<th class="esconde-mob">Quando</th><th></th></tr></thead>
+    <tbody>
+    {% for h in historico %}
+    <tr>
+      <td>{{ h.descricao }}</td>
+      <td><span class="selo {{ h.status }}">{{ {'pronto':'Pronto','baixando':'Baixando','na_fila':'Na fila','erro':'Erro','vazio':'Sem notas'}[h.status] }}</span></td>
+      <td>{{ h.total_notas if h.total_notas is not none else '—' }}</td>
+      {% if user.admin %}<td class="esconde-mob">{{ h.usuario_nome or '' }}</td>{% endif %}
+      <td class="muted esconde-mob">{{ h.criado_em|data }}</td>
+      <td style="text-align:right">{% if h.status == 'pronto' %}<a class="btn btn-sec btn-mini" href="/pedido/{{ h.id }}/arquivo">Baixar .zip</a>{% else %}<a class="btn btn-sec btn-mini" href="/pedido/{{ h.id }}">Ver</a>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
+<script>
+const f = document.getElementById('form-baixar');
+if (f) {
+  const ate = document.getElementById('campo-ate'), rot = document.getElementById('rot-de');
+  f.querySelectorAll('input[name=modo]').forEach(r => r.addEventListener('change', () => {
+    const p = f.modo.value === 'periodo'; ate.hidden = !p; rot.textContent = p ? 'De' : 'Mês';
+  }));
+  f.addEventListener('submit', () => { const b = document.getElementById('btn-baixar'); b.disabled = true; b.lastChild.textContent = ' Enviando...'; });
+}
+</script>
+{% endblock %}

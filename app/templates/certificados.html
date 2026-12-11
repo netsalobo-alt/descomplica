@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block titulo %}Certificados{% endblock %}
+{% block conteudo %}
+<h1>Certificados digitais</h1>
+<p class="lead">O certificado A1 (.pfx) da empresa é o que dá acesso às notas no sistema nacional. Ele fica guardado criptografado no servidor.</p>
+<div class="card">
+  <h2>Cadastrar certificado</h2>
+  <form method="post" action="/admin/certificados" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="grade2">
+      <label class="campo"><span>Arquivo do certificado (.pfx ou .p12)</span><input type="file" name="arquivo" accept=".pfx,.p12" required></label>
+      <label class="campo"><span>Senha do certificado</span><input type="password" name="senha" autocomplete="off" required></label>
+      <label class="campo"><span>Nome para mostrar <small class="muted">(opcional)</small></span><input type="text" name="apelido" placeholder="Ex.: Norte Telecom Matriz"></label>
+      <label class="campo"><span>Município <small class="muted">(opcional)</small></span><input type="text" name="municipio" placeholder="Ex.: Parauapebas"></label>
+    </div>
+    <button class="btn btn-cta">Cadastrar certificado</button>
+    <p class="legal" style="margin-top:12px">A empresa do CNPJ do certificado é criada automaticamente. Filiais com o mesmo certificado são adicionadas em Empresas.</p>
+  </form>
+</div>
+{% if certs %}
+<div class="card">
+  <h2>Certificados cadastrados</h2>
+  <div class="rolar"><table class="tabela">
+    <thead><tr><th>Nome</th><th>CNPJ</th><th>Validade</th><th>Empresas</th><th></th></tr></thead>
+    <tbody>
+    {% for c in certs %}
+    <tr>
+      <td><b>{{ c.apelido }}</b><br><span class="muted small">{{ c.titular }}</span></td>
+      <td>{{ c.cnpj|cnpj }}</td>
+      <td>{{ c.validade|data }}
+        {% if c.validade < hoje %}<span class="selo erro">Vencido</span>{% endif %}</td>
+      <td>{{ c.n_empresas }}</td>
+      <td style="text-align:right">
+        <form method="post" action="/admin/certificados/{{ c.id }}/excluir" onsubmit="return confirm('Excluir o certificado {{ c.apelido }}? As empresas ligadas a ele ficam sem certificado.')">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-sec btn-mini">Excluir</button></form>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
+{% endblock %}

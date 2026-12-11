@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block titulo %}Usuários{% endblock %}
+{% block conteudo %}
+<h1>Usuários</h1>
+<p class="lead">Quem pode entrar no Descomplica. A senha inicial é gerada aqui e a pessoa troca no primeiro acesso.</p>
+{% if senha_gerada %}
+<div class="aviso info">Senha temporária de <b>{{ senha_gerada.usuario }}</b>: <span class="senha-gerada">{{ senha_gerada.senha }}</span><br>
+<span class="small">Anote e passe para a pessoa agora: ela não aparece de novo.</span></div>
+{% endif %}
+<div class="card">
+  <h2>Novo usuário</h2>
+  <form method="post" action="/admin/usuarios">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="grade2">
+      <label class="campo"><span>Nome</span><input type="text" name="nome" required placeholder="Ex.: Maria Souza"></label>
+      <label class="campo"><span>Usuário (para entrar)</span><input type="text" name="usuario" required autocapitalize="none" pattern="[a-zA-Z0-9._\-]{3,40}" placeholder="Ex.: maria.souza"></label>
+    </div>
+    <div class="opcoes" style="margin-bottom:20px"><label class="chip"><input type="checkbox" name="admin" value="1"><span>Administrador</span></label></div>
+    <button class="btn btn-cta">Criar usuário</button>
+  </form>
+</div>
+<div class="card">
+  <div class="rolar"><table class="tabela">
+    <thead><tr><th>Nome</th><th>Usuário</th><th>Perfil</th><th></th></tr></thead>
+    <tbody>
+    {% for x in usuarios %}
+    <tr>
+      <td><b>{{ x.nome }}</b> {% if not x.ativo %}<span class="selo inativo">Desativado</span>{% endif %}</td>
+      <td>{{ x.usuario }}</td>
+      <td>{{ 'Administrador' if x.admin else 'Operador' }}</td>
+      <td style="text-align:right;white-space:nowrap">
+        <form method="post" action="/admin/usuarios/{{ x.id }}/redefinir" style="display:inline" onsubmit="return confirm('Gerar nova senha para {{ x.usuario }}?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-sec btn-mini">Nova senha</button></form>
+        {% if x.id != user.id %}<form method="post" action="/admin/usuarios/{{ x.id }}/ativo" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-sec btn-mini">{{ 'Desativar' if x.ativo else 'Reativar' }}</button></form>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

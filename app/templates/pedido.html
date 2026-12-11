@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block titulo %}Pedido {{ p.id }}{% endblock %}
+{% block conteudo %}
+<p><a href="/baixar">← Voltar</a></p>
+<div class="card status-grande" id="painel" data-status="{{ p.status }}">
+  <div id="v-andando" {{ 'hidden' if p.status not in ('na_fila','baixando') }}>
+    <div class="giro" role="img" aria-label="Carregando"></div>
+    <h1>Buscando suas notas...</h1>
+    <p class="lead" id="msg" aria-live="polite">{{ p.mensagem or 'Na fila...' }}</p>
+    <p class="muted small">Na primeira vez pode levar alguns minutos. Você pode sair desta tela: o pedido continua e fica no histórico.</p>
+  </div>
+  <div id="v-pronto" {{ 'hidden' if p.status != 'pronto' }}>
+    <div class="icone ok"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#002946" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></div>
+    <h1>Pronto!</h1>
+    <p class="lead" style="margin-bottom:0">{{ p.descricao }}</p>
+    <div class="numeros">
+      <div><b id="n-total">{{ p.total_notas or 0 }}</b><span>notas</span></div>
+      <div><b id="n-aut" style="color:var(--highlight)">{{ p.autorizadas or 0 }}</b><span>autorizadas</span></div>
+      <div><b id="n-can">{{ p.canceladas or 0 }}</b><span>canceladas</span></div>
+    </div>
+    <a class="btn btn-cta btn-grande" href="/pedido/{{ p.id }}/arquivo">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16"/></svg>
+      Baixar arquivo .zip</a>
+  </div>
+  <div id="v-vazio" {{ 'hidden' if p.status != 'vazio' }}>
+    <div class="icone vazio"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#56677a" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></div>
+    <h1>Nenhuma nota nesse período</h1>
+    <p class="lead">{{ p.descricao }}</p>
+    <a class="btn btn-sec" href="/baixar">Escolher outro mês</a>
+  </div>
+  <div id="v-erro" {{ 'hidden' if p.status != 'erro' }}>
+    <div class="icone erro"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#b3261e" stroke-width="2.8" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg></div>
+    <h1>Não deu certo</h1>
+    <p class="lead" id="msg-erro">{{ p.mensagem }}</p>
+    <a class="btn btn-cta" href="/baixar">Tentar de novo</a>
+  </div>
+</div>
+<script>
+(function () {
+  const painel = document.getElementById('painel');
+  if (!['na_fila', 'baixando'].includes(painel.dataset.status)) return;
+  const mostrar = s => ['andando','pronto','vazio','erro'].forEach(v => document.getElementById('v-' + v).hidden = v !== s);
+  async function checar() {
+    try {
+      const r = await fetch('/pedido/{{ p.id }}/status', {cache: 'no-store'});
+      const d = await r.json();
+      if (d.status === 'pronto') return location.reload();
+      if (d.status === 'vazio') return location.reload();
+      if (d.status === 'erro') { document.getElementById('msg-erro').textContent = d.mensagem; mostrar('erro'); return; }
+      document.getElementById('msg').textContent = d.mensagem || 'Na fila...';
+    } catch (e) {}
+    setTimeout(checar, 2000);
+  }
+  setTimeout(checar, 1500);
+})();
+</script>
+{% endblock %}

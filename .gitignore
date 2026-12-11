@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.env
+*.pfx
+*.p12
+*.pem
+data/
+saida/
+.cache_adn/
+*.db

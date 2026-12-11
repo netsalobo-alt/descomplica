@@ -1,0 +1,22 @@
+# Alternativa SEM Swarm/Traefik: Docker standalone publicando a porta direto (ex.: rede interna)
+# Antes de subir, preencha SECRET_KEY e ADMIN_SENHA em "Environment variables" do Portainer.
+services:
+  descomplica:
+    image: ghcr.io/netsalobo-alt/descomplica:latest
+    container_name: descomplica
+    restart: unless-stopped
+    ports:
+      - "${PORTA:-8080}:8000"
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?Defina SECRET_KEY (openssl rand -hex 32)}
+      ADMIN_USUARIO: ${ADMIN_USUARIO:-admin}
+      ADMIN_SENHA: ${ADMIN_SENHA:-}
+      COOKIE_SEGURO: ${COOKIE_SEGURO:-0}
+      NFSE_AMBIENTE: ${NFSE_AMBIENTE:-producao}
+      DIAS_GUARDAR_ARQUIVOS: ${DIAS_GUARDAR_ARQUIVOS:-30}
+      TZ: America/Belem
+    volumes:
+      - descomplica_dados:/data
+
+volumes:
+  descomplica_dados:

@@ -1,0 +1,23 @@
+# Alternativa: o Portainer constrói a imagem a partir do código do repositório
+# (Stacks > Add stack > Repository, "Compose path" = docker-compose.build.yml)
+services:
+  descomplica:
+    build: .
+    image: descomplica:local
+    container_name: descomplica
+    restart: unless-stopped
+    ports:
+      - "${PORTA:-8080}:8000"
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?Defina SECRET_KEY (openssl rand -hex 32)}
+      ADMIN_USUARIO: ${ADMIN_USUARIO:-admin}
+      ADMIN_SENHA: ${ADMIN_SENHA:-}
+      COOKIE_SEGURO: ${COOKIE_SEGURO:-0}
+      NFSE_AMBIENTE: ${NFSE_AMBIENTE:-producao}
+      DIAS_GUARDAR_ARQUIVOS: ${DIAS_GUARDAR_ARQUIVOS:-30}
+      TZ: America/Belem
+    volumes:
+      - descomplica_dados:/data
+
+volumes:
+  descomplica_dados:
