@@ -112,6 +112,18 @@ class TesteIXC(unittest.TestCase):
         self.assertEqual(z[:2], b"PK")
         self.assertEqual(passos, [["email"], ["password"], ["token", "trustDevice"]])
 
+    def test_login_sessao_ativa_tenta_de_novo(self):
+        p = ixc.Painel()
+        respostas = iter([{"type": "password"}, {"type": "token"},
+                          {"messages": [{"body": "Já existe uma sessão ativa, tente novamente para acessar!"}]},
+                          {"type": "password"}, {"type": "token"}, {"type": "redirect", "url": "/adm.php"}])
+        with mock.patch.object(p, "_passo", side_effect=lambda c: next(respostas)), \
+                mock.patch.object(p, "_abrir", return_value=(200, "text/html", b"")), \
+                mock.patch.object(ixc, "SEGREDO_2FA", "JBSWY3DPEHPK3PXP"), mock.patch.object(ixc, "USUARIO", "u@x"), \
+                mock.patch.object(ixc, "time", mock.Mock(time=lambda: 1000.0, sleep=lambda s: None)):
+            p.login()
+        self.assertTrue(p.logado)
+
     def test_login_recusado(self):
         p = ixc.Painel()
         with mock.patch.object(p, "_passo", side_effect=[{"type": "password"}, {"messages": [{"body": "Senha inválida"}]}]), \

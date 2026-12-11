@@ -167,6 +167,17 @@ class Painel:
         return re.sub(r"<[^>]+>", "", texto).strip()
 
     def login(self):
+        try:
+            self._login()
+        except ErroIXC as e:
+            if "sess" not in str(e).lower() or "ativa" not in str(e).lower():
+                raise
+            # o IXC aceita um usuário por vez: a 2ª tentativa encerra a sessão antiga ("tente novamente").
+            # Espera o próximo código de 6 dígitos (o mesmo código não vale duas vezes).
+            time.sleep(30 - time.time() % 30 + 1)
+            self._login()
+
+    def _login(self):
         self.cookies.clear()
         self._abrir("adm.php", timeout=60)
         d = self._passo({"email": USUARIO})
