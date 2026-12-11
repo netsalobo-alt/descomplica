@@ -22,6 +22,25 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Teste de fumaça (amd64)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: descomplica:teste
+      - name: Sobe o container e confere /saude, login e cabeçalhos
+        run: |
+          docker run -d --name teste -p 8000:8000 -e SECRET_KEY=$(openssl rand -hex 32) -e ADMIN_SENHA=teste12345 -e COOKIE_SEGURO=1 descomplica:teste
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8000/saude && break; sleep 1; done
+          curl -fs http://127.0.0.1:8000/saude
+          curl -fsS -D cab.txt -o /dev/null http://127.0.0.1:8000/entrar
+          cat cab.txt
+          for h in content-security-policy x-frame-options x-content-type-options strict-transport-security referrer-policy; do
+            grep -qi "^$h:" cab.txt || { echo "faltou $h"; exit 1; }
+          done
+          if grep -qi '^server:' cab.txt; then echo 'cabeçalho server exposto'; exit 1; fi
+          docker logs teste
       - id: meta
         uses: docker/metadata-action@v5
         with:

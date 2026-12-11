@@ -25,6 +25,34 @@ app.add_middleware(SessionMiddleware, secret_key=seguranca.SECRET_KEY, session_c
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 tpl = Jinja2Templates(directory=BASE / "templates")
 
+# Cabeçalhos de segurança. Os templates usam <script>/onsubmit/style inline e a fonte do Google,
+# por isso 'unsafe-inline' e fonts.googleapis/gstatic; o resto fica restrito ao próprio site.
+CABECALHOS_SEGURANCA = {
+    "Content-Security-Policy": (
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; "
+        "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"),
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "same-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+    "Cross-Origin-Opener-Policy": "same-origin",
+}
+HSTS = "max-age=31536000"  # só vai quando COOKIE_SEGURO=1 (atrás de HTTPS)
+
+
+@app.middleware("http")
+async def cabecalhos_seguranca(request: Request, call_next):
+    resposta = await call_next(request)
+    for k, v in CABECALHOS_SEGURANCA.items():
+        resposta.headers.setdefault(k, v)
+    if os.environ.get("COOKIE_SEGURO", "0") == "1":
+        resposta.headers.setdefault("Strict-Transport-Security", HSTS)
+    if request.url.path != "/saude" and not request.url.path.startswith("/static/"):
+        resposta.headers.setdefault("Cache-Control", "no-store")
+    return resposta
+
 
 def formatar_cnpj(c):
     c = re.sub(r"\D", "", c or "")
