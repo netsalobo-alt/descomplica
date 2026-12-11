@@ -148,8 +148,9 @@ def sincronizar(ctx, cnpj, pasta: Path, progresso=lambda m: None, amb=1, pausa=1
         if r["cStat"] == "656":
             estado["aguardar_ate"] = agora() + ESPERA_SEM_NOVIDADE
             _gravar_estado(pasta, estado)
+            print(f"[nfe] {cnpj}: 656 com ultNSU={nsu}: {r['xMotivo']}", flush=True)
             return {"novos": novos, "aviso": "A SEFAZ pediu para aguardar 1 hora antes de buscar de novo "
-                                             "(consumo indevido); usei as notas já baixadas."}
+                                             f"({r['xMotivo'] or 'consumo indevido'}); usei as notas já baixadas."}
         if r["cStat"] not in ("137", "138"):
             raise ErroNFe(f"A SEFAZ retornou {r['cStat']}: {r['xMotivo']}")
         for d in r["docs"]:
