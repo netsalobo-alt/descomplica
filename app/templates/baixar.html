@@ -80,8 +80,11 @@
       <td>{{ h.total_notas if h.total_notas is not none else '—' }}</td>
       {% if user.admin %}<td class="esconde-mob">{{ h.usuario_nome or '' }}</td>{% endif %}
       <td class="muted esconde-mob">{{ h.criado_em|data }}</td>
-      <td style="text-align:right">{% if h.status == 'pronto' %}<a class="btn btn-sec btn-mini" href="/pedido/{{ h.id }}/arquivo">Baixar .zip</a>{% else %}<a class="btn btn-sec btn-mini" href="/pedido/{{ h.id }}">Ver</a>{% endif %}
-        {% if h.status not in ('na_fila','baixando') %}<form method="post" action="/pedido/{{ h.id }}/excluir" style="display:inline" onsubmit="return confirm('Excluir este pedido{{ ' e o arquivo dele' if h.status == 'pronto' }}?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-sec btn-mini" title="Excluir pedido" aria-label="Excluir pedido">Excluir</button></form>{% endif %}</td>
+      <td><div class="acoes-linha">
+        <a class="btn btn-sec btn-mini" href="/pedido/{{ h.id }}">Ver</a>
+        {% if h.status == 'pronto' %}<a class="btn btn-sec btn-mini" href="/pedido/{{ h.id }}/arquivo">Baixar .zip</a>{% endif %}
+        {% if h.status not in ('na_fila','baixando') %}<form method="post" action="/pedido/{{ h.id }}/excluir" onsubmit="return confirm('Excluir este pedido{{ ' e o arquivo dele' if h.status == 'pronto' }}?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-sec btn-mini" aria-label="Excluir pedido">Excluir</button></form>{% endif %}
+      </div></td>
     </tr>
     {% endfor %}
     </tbody>

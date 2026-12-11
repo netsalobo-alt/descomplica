@@ -17,7 +17,7 @@ ROTULO_TIPO = {"nfse": "NFS-e emitidas", "nfe": "NF-e recebidas", "emitidas": "N
 from .db import db, iniciar
 
 BASE = Path(__file__).parent
-VERSAO = os.environ.get("APP_VERSION", "1.0.0")
+VERSAO = os.environ.get("APP_VERSION", "1.1.0")
 
 seguranca.checar_config()
 app = FastAPI(title="Descomplica", docs_url=None, redoc_url=None, openapi_url=None)

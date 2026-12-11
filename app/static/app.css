@@ -63,6 +63,8 @@ input[type=month] { max-width: 280px; }
 .btn-navy { background: var(--brand-navy); color: #fff; }
 .btn-mini { font-size: 14px; padding: 8px 14px; min-height: 36px; }
 .btn[disabled] { opacity: .6; cursor: wait; }
+.acoes-linha { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.acoes-linha form { margin: 0; }
 .acoes { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 
 /* seleção de empresas em ladrilhos */

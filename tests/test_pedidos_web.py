@@ -56,6 +56,9 @@ class TesteExcluirPedido(unittest.TestCase):
         pg = self.c.get("/baixar").text
         self.assertIn("Limpar pedidos com erro", pg)
         self.assertEqual(pg.count('/excluir"'), 3)  # o que está baixando não tem botão
+        pronto = self.ids["pronto"][0]
+        self.assertIn(f'href="/pedido/{pronto}"', pg)  # "Ver" também no pronto (relatório sem baixar o .zip)
+        self.assertIn(f'href="/pedido/{pronto}/arquivo"', pg)
         tok = self._csrf("/baixar")
 
         r = self.c.post(f"/pedido/{self.ids['pronto'][0]}/excluir", data={"csrf": tok})
