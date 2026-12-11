@@ -27,6 +27,8 @@ class TesteExcluirPedido(unittest.TestCase):
         self.pedidos, self.db = pedidos, db
         self.c = TestClient(main.app)
         self.c.__enter__()
+        with db() as con:  # o admin criado na partida teria de trocar a senha antes
+            con.execute("UPDATE usuarios SET trocar_senha = 0")
         tok = self._csrf("/entrar")
         self.c.post("/entrar", data={"usuario": "admin", "senha": "senha-de-teste-123", "csrf": tok})
         pedidos.ARQUIVOS.mkdir(parents=True, exist_ok=True)
