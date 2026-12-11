@@ -185,6 +185,10 @@ class Painel:
             raise ErroIXC(f"O IXC não aceitou o usuário {USUARIO}: {self._erro(d) or d.get('type')}.")
         if d.get("type") == "password":
             d = self._passo({"password": SENHA})
+            if "sessão ativa" in self._erro(d).lower():
+                # o IXC derruba a sessão anterior do usuário e pede para repetir
+                time.sleep(3)
+                d = self._passo({"password": SENHA})
         if d.get("time"):
             raise ErroIXC(f"O IXC bloqueou o login por {d['time']} s (tentativas demais). Tente mais tarde.")
         if d.get("type") == "token":
@@ -202,7 +206,33 @@ class Painel:
             raise ErroIXC("O IXC exige trocar a senha do usuário do Descomplica. Troque no painel e atualize IXC_SENHA.")
         if d.get("type") != "redirect" and (d.get("message") or {}).get("type") != "success":
             raise ErroIXC(f"Não consegui entrar no painel do IXC: {self._erro(d) or d.get('type') or 'resposta inesperada'}.")
+        self._cookie_versao()
         self.logado = True
+
+    def _cookie_versao(self):
+        """O painel só atende quem manda o cookie IXC_VERSAO com a versão atual do sistema (o navegador
+        cria pelo JavaScript); sem ele responde "Foi instalado uma nova versão do sistema". A versão
+        aparece no adm.php, nos links "?versao=81.26.1"."""
+        versao, lido = None, b""
+        try:
+            with self.opener.open(f"{URL}/adm.php", timeout=120) as r:
+                while len(lido) < 4_000_000:
+                    bloco = r.read(65536)
+                    if not bloco:
+                        break
+                    lido += bloco
+                    m = re.search(rb"[?&]versao=(\d+(?:\.\d+)+)", lido)
+                    if m:
+                        versao = m.group(1).decode()
+                        break
+        except (urllib.error.URLError, http.client.HTTPException, socket.timeout, ConnectionError) as e:
+            raise ErroIXC(f"Não consegui abrir o painel do IXC depois do login ({e}).")
+        if not versao:
+            raise ErroIXC("Entrei no painel do IXC, mas não achei a versão do sistema na página.")
+        host = urllib.parse.urlsplit(URL).hostname
+        self.cookies.set_cookie(http.cookiejar.Cookie(
+            0, "IXC_VERSAO", versao, None, False, host, False, False, "/", True,
+            URL.startswith("https"), None, False, None, None, {}))
 
     def baixar_zip(self, filial: str, modelo: str, mes: str) -> bytes | None:
         """.zip dos XMLs da filial/modelo/mês ("AAAA-MM"); None quando não há notas."""

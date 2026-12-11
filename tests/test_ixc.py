@@ -103,7 +103,7 @@ class TesteIXC(unittest.TestCase):
 
         downloads = iter([(200, "text/html", b"<html>login</html>"), (200, "application/zip", zip_de({"a.xml": nfcom(1)}))])
         with mock.patch.object(p, "_passo", side_effect=passo), \
-                mock.patch.object(p, "_abrir", side_effect=lambda c, *a, **k: next(downloads) if "rfn_nfe_danfe" in c
+                mock.patch.object(p, "_cookie_versao"), mock.patch.object(p, "_abrir", side_effect=lambda c, *a, **k: next(downloads) if "rfn_nfe_danfe" in c
                                   else (200, "text/html", b"")), \
                 mock.patch.object(ixc, "SEGREDO_2FA", "JBSWY3DPEHPK3PXP"), mock.patch.object(ixc, "USUARIO", "u@x"), \
                 mock.patch.object(ixc, "time", mock.Mock(time=lambda: 1000.0, sleep=lambda s: None)):
@@ -118,16 +118,40 @@ class TesteIXC(unittest.TestCase):
                           {"messages": [{"body": "Já existe uma sessão ativa, tente novamente para acessar!"}]},
                           {"type": "password"}, {"type": "token"}, {"type": "redirect", "url": "/adm.php"}])
         with mock.patch.object(p, "_passo", side_effect=lambda c: next(respostas)), \
-                mock.patch.object(p, "_abrir", return_value=(200, "text/html", b"")), \
+                mock.patch.object(p, "_cookie_versao"), mock.patch.object(p, "_abrir", return_value=(200, "text/html", b"")), \
                 mock.patch.object(ixc, "SEGREDO_2FA", "JBSWY3DPEHPK3PXP"), mock.patch.object(ixc, "USUARIO", "u@x"), \
                 mock.patch.object(ixc, "time", mock.Mock(time=lambda: 1000.0, sleep=lambda s: None)):
             p.login()
         self.assertTrue(p.logado)
 
+    def test_login_sessao_ativa_na_senha(self):
+        p = ixc.Painel()
+        respostas = iter([{"type": "password"},
+                          {"messages": [{"type": "error", "body": "Já existe uma sessão ativa, tente novamente para acessar!"}]},
+                          {"type": "redirect"}])
+        with mock.patch.object(p, "_passo", side_effect=lambda c: next(respostas)), \
+                mock.patch.object(p, "_cookie_versao") as cv, mock.patch.object(p, "_abrir", return_value=(200, "text/html", b"")), \
+                mock.patch.object(ixc, "USUARIO", "u@x"), mock.patch.object(ixc.time, "sleep"):
+            p.login()
+        self.assertTrue(p.logado)
+        cv.assert_called_once()
+
+    def test_cookie_versao(self):
+        p = ixc.Painel()
+        html = b"<html>" + b"x" * 200000 + b'<script src="js/a.bundle.js?versao=81.26.1"></script>'
+
+        class R(io.BytesIO):
+            def __enter__(self): return self
+            def __exit__(self, *a): pass
+
+        with mock.patch.object(p.opener, "open", return_value=R(html)), mock.patch.object(ixc, "URL", "https://ixc.exemplo"):
+            p._cookie_versao()
+        self.assertEqual({c.name: c.value for c in p.cookies}, {"IXC_VERSAO": "81.26.1"})
+
     def test_login_recusado(self):
         p = ixc.Painel()
         with mock.patch.object(p, "_passo", side_effect=[{"type": "password"}, {"messages": [{"body": "Senha inválida"}]}]), \
-                mock.patch.object(p, "_abrir", return_value=(200, "text/html", b"")), \
+                mock.patch.object(p, "_cookie_versao"), mock.patch.object(p, "_abrir", return_value=(200, "text/html", b"")), \
                 mock.patch.object(ixc, "USUARIO", "u@x"):
             with self.assertRaisesRegex(ixc.ErroIXC, "Senha inválida"):
                 p.login()
