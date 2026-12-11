@@ -75,6 +75,10 @@ class ContextoTLS:
         ctx = ssl.create_default_context()
         if self.tls12:
             ctx.minimum_version = ctx.maximum_version = ssl.TLSVersion.TLSv1_2
+            # o servidor de eventos da SEFAZ usa a raiz nova "ISRG Root YR" (Let's Encrypt), que o
+            # ca-certificates do Debian ainda não traz: soma o pacote de raízes da Mozilla (certifi)
+            import certifi
+            ctx.load_verify_locations(certifi.where())
         else:
             ctx.minimum_version = ssl.TLSVersion.TLSv1_3
         ctx.load_cert_chain(cert_pem, key_pem)
