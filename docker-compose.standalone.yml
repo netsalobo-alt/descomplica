@@ -16,6 +16,9 @@ services:
       DIAS_GUARDAR_ARQUIVOS: ${DIAS_GUARDAR_ARQUIVOS:-30}
       IXC_URL: ${IXC_URL:-}
       IXC_TOKEN: ${IXC_TOKEN:-}
+      IXC_USUARIO: ${IXC_USUARIO:-}
+      IXC_SENHA: ${IXC_SENHA:-}
+      IXC_2FA_SEGREDO: ${IXC_2FA_SEGREDO:-}
       IXC_FILIAIS: ${IXC_FILIAIS:-}
       TZ: America/Belem
     volumes:

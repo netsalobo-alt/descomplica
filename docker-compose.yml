@@ -10,6 +10,7 @@
 #   NFSE_AMBIENTE  (opcional)    producao (padrão) ou homologacao
 #   DIAS_GUARDAR_ARQUIVOS (opcional) padrão 30
 #   IXC_URL, IXC_TOKEN (opcional) liga as notas EMITIDAS (NF-e 55/NFCom 62) pelo IXC Provedor
+#   IXC_USUARIO, IXC_SENHA, IXC_2FA_SEGREDO (opcional) usuário do painel do IXC que baixa os XMLs
 #   IXC_FILIAIS (opcional) cnpj=id_filial,... quando o usuário da API não lista filiais
 services:
   descomplica:
@@ -24,6 +25,9 @@ services:
       DIAS_GUARDAR_ARQUIVOS: ${DIAS_GUARDAR_ARQUIVOS:-30}
       IXC_URL: ${IXC_URL:-}
       IXC_TOKEN: ${IXC_TOKEN:-}
+      IXC_USUARIO: ${IXC_USUARIO:-}
+      IXC_SENHA: ${IXC_SENHA:-}
+      IXC_2FA_SEGREDO: ${IXC_2FA_SEGREDO:-}
       IXC_FILIAIS: ${IXC_FILIAIS:-}
     volumes:
       # banco SQLite, cache dos XMLs e zips. NÃO apague este volume.

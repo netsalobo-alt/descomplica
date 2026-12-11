@@ -16,7 +16,7 @@ Funciona para **Belém, Ananindeua e Parauapebas** (e qualquer município no pad
 - Cache local: depois da primeira busca, só o que é novo é baixado do governo.
 - **Relatório em PDF** de cada pedido (lista das notas, totais por mês e por empresa), dentro do .zip e com botão na tela.
 - **NF-e recebidas (modelo 55)**: as notas de compra em que a empresa é destinatária, pelo serviço de Distribuição de DF-e do Ambiente Nacional (mesmo certificado A1). Notas que vêm só como resumo recebem a *Ciência da Operação* (evento 210210, opcional no pedido) e o XML completo chega numa busca seguinte. A SEFAZ só deixa buscar novidades de novo 1 hora depois de não haver mais documentos e só guarda os últimos 90 dias: peça com frequência. As NF-e e NFCom **emitidas** pela própria empresa não vêm por esse serviço.
-- **NF-e (55) e NFCom (62) emitidas**: vêm do IXC Provedor (o sistema emissor guarda os XMLs autorizados), pelo mesmo botão de Relatórios fiscais > Baixar|Imprimir NF. Ligue com `IXC_URL` e `IXC_TOKEN`; cada empresa do Descomplica é casada com a filial do IXC pelo CNPJ.
+- **NF-e (55) e NFCom (62) emitidas**: vêm do IXC Provedor (o sistema emissor guarda os XMLs autorizados), pelo botão de Relatórios fiscais > Baixar|Imprimir NF. Esse botão não existe na API do IXC: o Descomplica entra no painel com um usuário próprio (`IXC_USUARIO`, `IXC_SENHA` e, se houver 2FA, `IXC_2FA_SEGREDO`) e usa o token da API (`IXC_TOKEN`) só para achar as filiais; cada empresa do Descomplica é casada com a filial do IXC pelo CNPJ.
 
 ## Instalar no Portainer
 
@@ -51,6 +51,9 @@ Em **Environment variables**, adicione:
 | `DIAS_GUARDAR_ARQUIVOS` | não | `30` (zips mais antigos são apagados) |
 | `IXC_URL` | não | endereço do IXC Provedor, ex. `https://ixc.suaempresa.com.br` |
 | `IXC_TOKEN` | não | token de um usuário da API do IXC, no formato `id:token` (só leitura) |
+| `IXC_USUARIO` | não | e-mail de um usuário do painel do IXC só para o Descomplica (permissão em Relatórios fiscais > Baixar\|Imprimir NF) |
+| `IXC_SENHA` | não | senha desse usuário |
+| `IXC_2FA_SEGREDO` | não | chave secreta do 2FA desse usuário (o texto do QR code do autenticador); o Descomplica gera o código de 6 dígitos |
 | `IXC_FILIAIS` | não | `cnpj=id_filial,...` se o usuário da API não puder listar as filiais |
 
 Clique em **Deploy the stack**. O app abre em `https://DOMINIO` (Swarm) ou `http://SEU-SERVIDOR:8080` (standalone).

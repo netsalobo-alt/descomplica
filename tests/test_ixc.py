@@ -1,4 +1,5 @@
 """Testes das notas emitidas vindas do IXC (sem rede: _req é simulado)."""
+import base64
 import io
 import tempfile
 import unittest
@@ -60,16 +61,16 @@ class TesteIXC(unittest.TestCase):
         }
         chamadas = []
 
-        def falso(caminho, corpo, **kw):
-            chamadas.append(caminho)
-            if caminho != "botaoAjax_34461":
-                return 404, "text/html", b"nao existe"
-            return respostas[corpo["modelo_nf"]]
+        def falso(filial, modelo, mes):
+            chamadas.append((filial, modelo, mes))
+            st, tipo, b = respostas[modelo]
+            return b if b[:2] == b"PK" else None
 
-        with mock.patch.object(ixc, "_req", side_effect=falso), \
-                mock.patch.object(ixc, "URL", "https://ixc.exemplo"), mock.patch.object(ixc, "TOKEN", "1:abc"):
+        with mock.patch.object(ixc, "baixar_zip", side_effect=falso), \
+                mock.patch.object(ixc, "URL", "https://ixc.exemplo"), mock.patch.object(ixc, "USUARIO", "u@x"), \
+                mock.patch.object(ixc, "SENHA", "s"), mock.patch.object(ixc, "TOKEN", "1:abc"):
             ixc.sincronizar(CNPJ, self.tmp, ["2026-11"], mapa_filiais={CNPJ: "2"})
-        self.assertEqual(chamadas, ["botaoAjax_34461", "botaoAjax_34461"])
+        self.assertEqual(chamadas, [("2", "55", "2026-11"), ("2", "62", "2026-11")])
         todas = ixc.selecionar(CNPJ, self.tmp, {"2026-11"})
         self.assertEqual(sorted(n["situacao"] for n in todas), ["autorizada", "cancelada"])
         self.assertEqual(len(ixc.selecionar(CNPJ, self.tmp, {"2026-11"}, canceladas=False)), 1)
@@ -85,10 +86,39 @@ class TesteIXC(unittest.TestCase):
         self.assertTrue(any("/nfcom-emitidas/canceladas/NFCom_" in n for n in nomes))
         self.assertIn("relatorio.pdf", nomes)
 
-    def test_token_recusado(self):
-        with mock.patch.object(ixc, "_req", return_value=(401, "application/json", b"{}")):
-            with self.assertRaises(ixc.ErroIXC):
-                ixc.baixar_zip("2", "62", "2026-11")
+    def test_totp_rfc6238(self):
+        segredo = base64.b32encode(b"12345678901234567890").decode()
+        self.assertEqual(ixc.totp(segredo, 59), "287082")
+        self.assertEqual(ixc.totp(segredo, 1111111109), "081804")
+        self.assertEqual(ixc.totp(segredo.lower() + " ", 59), "287082")
+
+    def test_login_com_2fa_e_download(self):
+        p = ixc.Painel()
+        passos = []
+        respostas = iter([{"type": "password"}, {"type": "token"}, {"type": "redirect", "url": "/adm.php"}])
+
+        def passo(campos):
+            passos.append(sorted(campos))
+            return next(respostas)
+
+        downloads = iter([(200, "text/html", b"<html>login</html>"), (200, "application/zip", zip_de({"a.xml": nfcom(1)}))])
+        with mock.patch.object(p, "_passo", side_effect=passo), \
+                mock.patch.object(p, "_abrir", side_effect=lambda c, *a, **k: next(downloads) if "rfn_nfe_danfe" in c
+                                  else (200, "text/html", b"")), \
+                mock.patch.object(ixc, "SEGREDO_2FA", "JBSWY3DPEHPK3PXP"), mock.patch.object(ixc, "USUARIO", "u@x"), \
+                mock.patch.object(ixc, "time", mock.Mock(time=lambda: 1000.0, sleep=lambda s: None)):
+            p.logado = True  # sessão "expirada": primeira resposta é a tela de login, entra de novo
+            z = p.baixar_zip("2", "62", "2026-11")
+        self.assertEqual(z[:2], b"PK")
+        self.assertEqual(passos, [["email"], ["password"], ["token", "trustDevice"]])
+
+    def test_login_recusado(self):
+        p = ixc.Painel()
+        with mock.patch.object(p, "_passo", side_effect=[{"type": "password"}, {"messages": [{"body": "Senha inválida"}]}]), \
+                mock.patch.object(p, "_abrir", return_value=(200, "text/html", b"")), \
+                mock.patch.object(ixc, "USUARIO", "u@x"):
+            with self.assertRaisesRegex(ixc.ErroIXC, "Senha inválida"):
+                p.login()
 
 
 if __name__ == "__main__":
