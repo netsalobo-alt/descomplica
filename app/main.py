@@ -11,7 +11,9 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import adn, pedidos, seguranca
+from . import adn, ixc, pedidos, seguranca
+
+ROTULO_TIPO = {"nfse": "NFS-e emitidas", "nfe": "NF-e recebidas", "emitidas": "NF-e/NFCom emitidas"}
 from .db import db, iniciar
 
 BASE = Path(__file__).parent
@@ -234,7 +236,7 @@ def baixar_form(request: Request):
             + ("" if u["admin"] else "WHERE p.usuario_id = ? ") + "ORDER BY p.id DESC LIMIT 15",
             () if u["admin"] else (u["id"],)).fetchall()
     return render(request, "baixar.html", u, empresas=empresas, historico=hist,
-                  mes_padrao=anterior, mes_max=hoje.strftime("%Y-%m"))
+                  mes_padrao=anterior, mes_max=hoje.strftime("%Y-%m"), ixc_ok=ixc.configurado())
 
 
 @app.post("/baixar")
@@ -258,7 +260,10 @@ async def baixar(request: Request):
     if not (aut or can):
         avisar(request, "Marque autorizadas, canceladas ou as duas.", erro=True)
         return RedirectResponse("/baixar", 303)
-    tipo = "nfe" if form.get("tipo") == "nfe" else "nfse"
+    tipo = form.get("tipo") if form.get("tipo") in ("nfe", "emitidas") else "nfse"
+    if tipo == "emitidas" and not ixc.configurado():
+        avisar(request, "A ligação com o IXC ainda não está configurada.", erro=True)
+        return RedirectResponse("/baixar", 303)
     par = {"empresas": ids, "de": de, "ate": ate, "autorizadas": aut, "canceladas": can, "tipo": tipo,
            "por": "competencia" if form.get("por") == "competencia" and tipo == "nfse" else "emissao",
            "ciencia": tipo == "nfe" and bool(form.get("ciencia"))}
@@ -266,7 +271,7 @@ async def baixar(request: Request):
         nomes = [r["nome"] for r in con.execute(
             f"SELECT nome FROM empresas WHERE id IN ({','.join('?' * len(ids))})", ids)]
         periodo = nome_mes(de) if de == ate else f"{nome_mes(de)} a {nome_mes(ate)}"
-        desc = f"{'NF-e recebidas' if tipo == 'nfe' else 'NFS-e emitidas'} · {periodo} · {', '.join(nomes)}"
+        desc = f"{ROTULO_TIPO[tipo]} · {periodo} · {', '.join(nomes)}"
         cur = con.execute("INSERT INTO pedidos (usuario_id, descricao, parametros, mensagem) VALUES (?,?,?,?)",
                           (u["id"], desc, json.dumps(par), "Na fila..."))
         pid = cur.lastrowid

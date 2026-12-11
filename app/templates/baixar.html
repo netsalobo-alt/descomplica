@@ -37,6 +37,7 @@
     <div class="opcoes" style="margin-bottom:16px">
       <label class="chip"><input type="radio" name="tipo" value="nfse" checked><span>NFS-e emitidas (serviços)</span></label>
       <label class="chip"><input type="radio" name="tipo" value="nfe"><span>NF-e recebidas (compras)</span></label>
+      {% if ixc_ok %}<label class="chip"><input type="radio" name="tipo" value="emitidas"><span>NF-e e NFCom emitidas (IXC)</span></label>{% endif %}
     </div>
     <div class="opcoes">
       <label class="chip"><input type="checkbox" name="autorizadas" value="1" checked><span>Autorizadas</span></label>
@@ -89,7 +90,7 @@ if (f) {
   }));
   const opNfe = document.getElementById('op-nfe'), opNfse = document.getElementById('op-nfse');
   f.querySelectorAll('input[name=tipo]').forEach(r => r.addEventListener('change', () => {
-    const n = f.tipo.value === 'nfe'; opNfe.hidden = !n; opNfse.hidden = n;
+    opNfe.hidden = f.tipo.value !== 'nfe'; opNfse.hidden = f.tipo.value !== 'nfse';
   }));
   f.addEventListener('submit', () => { const b = document.getElementById('btn-baixar'); b.disabled = true; b.lastChild.textContent = ' Enviando...'; });
 }

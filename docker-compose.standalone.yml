@@ -14,6 +14,9 @@ services:
       COOKIE_SEGURO: ${COOKIE_SEGURO:-0}
       NFSE_AMBIENTE: ${NFSE_AMBIENTE:-producao}
       DIAS_GUARDAR_ARQUIVOS: ${DIAS_GUARDAR_ARQUIVOS:-30}
+      IXC_URL: ${IXC_URL:-}
+      IXC_TOKEN: ${IXC_TOKEN:-}
+      IXC_FILIAIS: ${IXC_FILIAIS:-}
       TZ: America/Belem
     volumes:
       - descomplica_dados:/data

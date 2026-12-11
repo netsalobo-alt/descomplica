@@ -7,16 +7,19 @@ import traceback
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import adn, nfe, relatorio
+from . import adn, ixc, nfe, relatorio
 from .db import DATA_DIR, db
 from .seguranca import decifrar
 
 BASE_ADN = adn.ADN_HOMOLOG if os.environ.get("NFSE_AMBIENTE", "").lower() == "homologacao" else adn.ADN_PROD
 CACHE = DATA_DIR / "cache"
 CACHE_NFE = DATA_DIR / "cache_nfe"
+CACHE_IXC = DATA_DIR / "cache_ixc"
 AMB_NFE = 2 if os.environ.get("NFSE_AMBIENTE", "").lower() == "homologacao" else 1
 ARQUIVOS = DATA_DIR / "arquivos"
 DIAS_GUARDAR = int(os.environ.get("DIAS_GUARDAR_ARQUIVOS", "30"))
+
+ROTULO_ZIP = {"nfse": "NFSe", "nfe": "NFe_recebidas", "emitidas": "NFe_NFCom_emitidas"}
 
 _executor = ThreadPoolExecutor(max_workers=2)
 _locks_cnpj: dict[str, threading.Lock] = {}
@@ -53,9 +56,20 @@ def _executar(pid: int):
 
         tipo = par.get("tipo", "nfse")
         todas, nomes, avisos = [], {}, []
+        mapa_filiais = None
         for i, e in enumerate(empresas, 1):
             nomes[e["cnpj"]] = e["nome"]
             prefixo = f"{e['nome']} ({i}/{len(empresas)})"
+            if tipo == "emitidas":
+                _atualizar(pid, status="baixando", mensagem=f"{prefixo}: conectando ao IXC...")
+                if mapa_filiais is None:
+                    mapa_filiais = ixc.filiais()
+                with _lock_cnpj("ixc:" + e["cnpj"]):
+                    ixc.sincronizar(e["cnpj"], CACHE_IXC / e["cnpj"], meses, mapa_filiais=mapa_filiais,
+                                    progresso=lambda m: _atualizar(pid, mensagem=f"{prefixo}: {m}"))
+                todas += ixc.selecionar(e["cnpj"], CACHE_IXC / e["cnpj"], set(meses),
+                                        par.get("autorizadas", True), par.get("canceladas", True))
+                continue
             if not e["pfx_cifrado"]:
                 raise adn.ErroADN(f"{e['nome']} está sem certificado digital. Peça ao administrador para cadastrar.")
             _atualizar(pid, status="baixando", mensagem=f"{prefixo}: conectando ao sistema nacional...")
@@ -79,18 +93,18 @@ def _executar(pid: int):
 
         _atualizar(pid, status="baixando", mensagem="Montando o arquivo .zip...")
         periodo = par["de"] if par["de"] == par["ate"] else f"{par['de']}_a_{par['ate']}"
-        nome_zip = f"{'NFe_recebidas' if tipo == 'nfe' else 'NFSe'}_{periodo}_pedido{pid}.zip"
+        nome_zip = f"{ROTULO_ZIP[tipo]}_{periodo}_pedido{pid}.zip"
         _atualizar(pid, mensagem="Gerando o relatório em PDF...")
         pdf = relatorio.gerar_pdf(todas, ARQUIVOS / nome_zip.replace(".zip", ".pdf"), nomes,
                                   par["de"], par["ate"], par.get("por", "emissao"), tipo=tipo)
         _atualizar(pid, mensagem="Montando o arquivo .zip...")
-        (nfe if tipo == "nfe" else adn).gerar_zip(todas, ARQUIVOS / nome_zip, nomes, extras=[(pdf, "relatorio.pdf")])
+        {"nfe": nfe, "emitidas": ixc}.get(tipo, adn).gerar_zip(todas, ARQUIVOS / nome_zip, nomes, extras=[(pdf, "relatorio.pdf")])
         aut = sum(1 for n in todas if n["situacao"] == "autorizada")
         _atualizar(pid, status="pronto", arquivo=nome_zip, total_notas=len(todas),
                    autorizadas=aut, canceladas=len(todas) - aut,
                    mensagem=" ".join([f"{len(todas)} nota(s) prontas para baixar.", *avisos]),
                    concluido_em=time.strftime("%Y-%m-%d %H:%M:%S"))
-    except (adn.ErroADN, nfe.ErroNFe, ValueError) as e:
+    except (adn.ErroADN, nfe.ErroNFe, ixc.ErroIXC, ValueError) as e:
         _atualizar(pid, status="erro", mensagem=str(e), concluido_em=time.strftime("%Y-%m-%d %H:%M:%S"))
     except Exception as e:  # noqa
         traceback.print_exc()

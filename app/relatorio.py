@@ -154,6 +154,20 @@ LAYOUTS = {
         "nota": "O total em reais considera só as notas autorizadas. \"Resumo\": a SEFAZ ainda não liberou "
                 "o XML completo (é liberado depois da ciência da operação).",
     },
+    "emitidas": {
+        "titulo": "Relatório de NF-e e NFCom emitidas",
+        "colunas": [
+            ("Modelo", 18, "L", lambda n: {"55": "NF-e", "62": "NFCom"}.get(n.get("modelo"), n.get("modelo", ""))),
+            ("Nº", 20, "L", lambda n: n.get("numero", "")),
+            ("Série", 12, "L", lambda n: n.get("serie", "")),
+            ("Emissão", 20, "L", lambda n: data_br(n.get("emissao"))),
+            ("Destinatário", 119, "L", lambda n: n.get("dest_nome", "")),
+            ("CPF/CNPJ", 34, "L", lambda n: documento(n.get("dest_doc"))),
+            ("Valor da nota", 30, "R", lambda n: moeda(_dec(n.get("valor")))),
+            ("Situação", 24, "L", _situacao)],
+        "totais": [("Valor das notas", "valor")],
+        "nota": "XMLs tirados do IXC Provedor (sistema emissor). O total em reais considera só as notas autorizadas.",
+    },
 }
 
 

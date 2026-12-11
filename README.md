@@ -16,6 +16,7 @@ Funciona para **Belém, Ananindeua e Parauapebas** (e qualquer município no pad
 - Cache local: depois da primeira busca, só o que é novo é baixado do governo.
 - **Relatório em PDF** de cada pedido (lista das notas, totais por mês e por empresa), dentro do .zip e com botão na tela.
 - **NF-e recebidas (modelo 55)**: as notas de compra em que a empresa é destinatária, pelo serviço de Distribuição de DF-e do Ambiente Nacional (mesmo certificado A1). Notas que vêm só como resumo recebem a *Ciência da Operação* (evento 210210, opcional no pedido) e o XML completo chega numa busca seguinte. A SEFAZ só deixa buscar novidades de novo 1 hora depois de não haver mais documentos e só guarda os últimos 90 dias: peça com frequência. As NF-e e NFCom **emitidas** pela própria empresa não vêm por esse serviço.
+- **NF-e (55) e NFCom (62) emitidas**: vêm do IXC Provedor (o sistema emissor guarda os XMLs autorizados), pelo mesmo botão de Relatórios fiscais > Baixar|Imprimir NF. Ligue com `IXC_URL` e `IXC_TOKEN`; cada empresa do Descomplica é casada com a filial do IXC pelo CNPJ.
 
 ## Instalar no Portainer
 
@@ -48,6 +49,9 @@ Em **Environment variables**, adicione:
 | `COOKIE_SEGURO` | não (standalone) | `1` quando estiver atrás de HTTPS. Na stack Swarm já vem `1` |
 | `NFSE_AMBIENTE` | não | `producao` (ou `homologacao` para testes) |
 | `DIAS_GUARDAR_ARQUIVOS` | não | `30` (zips mais antigos são apagados) |
+| `IXC_URL` | não | endereço do IXC Provedor, ex. `https://ixc.suaempresa.com.br` |
+| `IXC_TOKEN` | não | token de um usuário da API do IXC, no formato `id:token` (só leitura) |
+| `IXC_FILIAIS` | não | `cnpj=id_filial,...` se o usuário da API não puder listar as filiais |
 
 Clique em **Deploy the stack**. O app abre em `https://DOMINIO` (Swarm) ou `http://SEU-SERVIDOR:8080` (standalone).
 

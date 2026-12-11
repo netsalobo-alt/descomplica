@@ -9,6 +9,8 @@
 #   ADMIN_USUARIO  (opcional)    padrão "admin"
 #   NFSE_AMBIENTE  (opcional)    producao (padrão) ou homologacao
 #   DIAS_GUARDAR_ARQUIVOS (opcional) padrão 30
+#   IXC_URL, IXC_TOKEN (opcional) liga as notas EMITIDAS (NF-e 55/NFCom 62) pelo IXC Provedor
+#   IXC_FILIAIS (opcional) cnpj=id_filial,... quando o usuário da API não lista filiais
 services:
   descomplica:
     image: ghcr.io/netsalobo-alt/descomplica:latest
@@ -20,6 +22,9 @@ services:
       COOKIE_SEGURO: "1"
       NFSE_AMBIENTE: ${NFSE_AMBIENTE:-producao}
       DIAS_GUARDAR_ARQUIVOS: ${DIAS_GUARDAR_ARQUIVOS:-30}
+      IXC_URL: ${IXC_URL:-}
+      IXC_TOKEN: ${IXC_TOKEN:-}
+      IXC_FILIAIS: ${IXC_FILIAIS:-}
     volumes:
       # banco SQLite, cache dos XMLs e zips. NÃO apague este volume.
       - descomplica_dados:/data
