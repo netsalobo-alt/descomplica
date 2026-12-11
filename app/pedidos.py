@@ -7,7 +7,7 @@ import traceback
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import adn
+from . import adn, relatorio
 from .db import DATA_DIR, db
 from .seguranca import decifrar
 
@@ -74,7 +74,11 @@ def _executar(pid: int):
         _atualizar(pid, status="baixando", mensagem="Montando o arquivo .zip...")
         periodo = par["de"] if par["de"] == par["ate"] else f"{par['de']}_a_{par['ate']}"
         nome_zip = f"NFSe_{periodo}_pedido{pid}.zip"
-        adn.gerar_zip(todas, ARQUIVOS / nome_zip, nomes)
+        _atualizar(pid, mensagem="Gerando o relatório em PDF...")
+        pdf = relatorio.gerar_pdf(todas, ARQUIVOS / nome_zip.replace(".zip", ".pdf"), nomes,
+                                  par["de"], par["ate"], par.get("por", "emissao"))
+        _atualizar(pid, mensagem="Montando o arquivo .zip...")
+        adn.gerar_zip(todas, ARQUIVOS / nome_zip, nomes, extras=[(pdf, "relatorio.pdf")])
         aut = sum(1 for n in todas if n["situacao"] == "autorizada")
         _atualizar(pid, status="pronto", arquivo=nome_zip, total_notas=len(todas),
                    autorizadas=aut, canceladas=len(todas) - aut,
@@ -100,6 +104,6 @@ def retomar_pendentes():
 def limpar_antigos():
     limite = time.time() - DIAS_GUARDAR * 86400
     if ARQUIVOS.exists():
-        for f in ARQUIVOS.glob("*.zip"):
+        for f in [*ARQUIVOS.glob("*.zip"), *ARQUIVOS.glob("*.pdf")]:
             if f.stat().st_mtime < limite:
                 f.unlink(missing_ok=True)

@@ -21,6 +21,12 @@
     <a class="btn btn-cta btn-grande" href="/pedido/{{ p.id }}/arquivo">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16"/></svg>
       Baixar arquivo .zip</a>
+    {% if tem_pdf %}
+    <p style="margin-top:14px"><a class="btn btn-sec" href="/pedido/{{ p.id }}/relatorio" target="_blank" rel="noopener">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
+      Ver relatório em PDF</a></p>
+    <p class="muted small">O relatório também vai dentro do .zip (relatorio.pdf).</p>
+    {% endif %}
   </div>
   <div id="v-vazio" {{ 'hidden' if p.status != 'vazio' }}>
     <div class="icone vazio"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#56677a" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></div>

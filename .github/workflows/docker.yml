@@ -41,6 +41,26 @@ jobs:
           done
           if grep -qi '^server:' cab.txt; then echo 'cabeçalho server exposto'; exit 1; fi
           docker logs teste
+      - name: Gera relatório PDF e .zip com notas simuladas
+        run: |
+          docker run --rm -e SECRET_KEY=$(openssl rand -hex 32) -e DATA_DIR=/tmp/d descomplica:teste python -c '
+          from pathlib import Path
+          from app import adn, relatorio
+          ns = "xmlns=\"http://www.sped.fazenda.gov.br/nfse\""
+          c = Path("/tmp/d/cache/1"); c.mkdir(parents=True)
+          for i in range(1, 60):
+              (c / f"{i:015d}_NFSE.xml").write_text(f"<NFSe {ns}><infNFSe Id=\"NFS{i}\"><nNFSe>{i}</nNFSe><emit><CNPJ>12345678000190</CNPJ></emit><valores><vISSQN>5.00</vISSQN><vLiq>99.90</vLiq></valores><DPS><infDPS><dhEmi>2026-11-{i%28+1:02d}T10:00:00-03:00</dhEmi><dCompet>2026-11-01</dCompet><toma><CPF>11122233344</CPF><xNome>Cliente Ação {i}</xNome></toma><valores><vServPrest><vServ>99.90</vServ></vServPrest></valores></infDPS></DPS></infNFSe></NFSe>")
+          (c / "000000000000060_EVENTO.xml").write_text(f"<evento {ns}><infEvento><pedRegEvento><infPedReg><chNFSe>5</chNFSe><e101101/></infPedReg></pedRegEvento></infEvento></evento>")
+          notas = adn.selecionar("12345678000190", c, {"2026-11"})
+          assert len(notas) == 59 and sum(n["situacao"] == "cancelada" for n in notas) == 1, len(notas)
+          assert notas[0]["iss"] == "5.00"
+          pdf = relatorio.gerar_pdf(notas, Path("/tmp/d/r.pdf"), {"12345678000190": "Teste"}, "2026-11", "2026-11")
+          adn.gerar_zip(notas, Path("/tmp/d/t.zip"), {}, extras=[(pdf, "relatorio.pdf")])
+          import zipfile; nomes = zipfile.ZipFile("/tmp/d/t.zip").namelist()
+          assert "relatorio.pdf" in nomes and "resumo.csv" in nomes
+          assert pdf.read_bytes()[:5] == b"%PDF-"
+          print("relatório ok:", pdf.stat().st_size, "bytes,", len(nomes), "arquivos no zip")
+          '
       - id: meta
         uses: docker/metadata-action@v5
         with:

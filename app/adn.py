@@ -184,6 +184,7 @@ def ler_nfse(xml: bytes) -> dict:
         "tomador_nome": _achar(raiz, "toma", "xNome") or "",
         "valor_servico": _achar(raiz, "vServ") or "",
         "valor_liquido": _achar(raiz, "vLiq") or "",
+        "iss": _achar(raiz, "infNFSe", "valores", "vISSQN") or _achar(raiz, "vISSQN") or "",
     }
 
 
@@ -240,10 +241,11 @@ def selecionar(cnpj, pasta_cache: Path, meses, por="emissao", autorizadas=True, 
 
 
 COLUNAS = ["cnpj", "empresa", "mes", "situacao", "numero", "chave", "emissao", "competencia",
-           "municipio", "tomador_doc", "tomador_nome", "valor_servico", "valor_liquido"]
+           "municipio", "tomador_doc", "tomador_nome", "valor_servico", "iss", "valor_liquido"]
 
 
-def gerar_zip(notas, destino_zip: Path, nomes_empresas: dict):
+def gerar_zip(notas, destino_zip: Path, nomes_empresas: dict, extras=()):
+    """Monta o .zip com os XMLs e o resumo.csv; `extras` = [(arquivo, nome no zip)]."""
     destino_zip.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(destino_zip, "w", zipfile.ZIP_DEFLATED) as z:
         linhas = []
@@ -261,3 +263,5 @@ def gerar_zip(notas, destino_zip: Path, nomes_empresas: dict):
             w.writerows(linhas)
         z.write(tmp, "resumo.csv")
         tmp.unlink()
+        for arq, nome in extras:
+            z.write(arq, nome)

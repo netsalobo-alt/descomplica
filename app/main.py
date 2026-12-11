@@ -284,7 +284,7 @@ def _pedido(request, pid):
 @app.get("/pedido/{pid}")
 def pedido(request: Request, pid: int):
     u, p = _pedido(request, pid)
-    return render(request, "pedido.html", u, p=p)
+    return render(request, "pedido.html", u, p=p, tem_pdf=p["status"] == "pronto" and _caminho_pdf(p).is_file())
 
 
 @app.get("/pedido/{pid}/status")
@@ -301,6 +301,21 @@ def pedido_arquivo(request: Request, pid: int):
         avisar(request, "Este arquivo não está mais disponível. Peça de novo.", erro=True)
         return RedirectResponse("/baixar", 303)
     return FileResponse(caminho, filename=p["arquivo"], media_type="application/zip")
+
+
+def _caminho_pdf(p):
+    return pedidos.ARQUIVOS / (p["arquivo"] or "x.zip").replace(".zip", ".pdf")
+
+
+@app.get("/pedido/{pid}/relatorio")
+def pedido_relatorio(request: Request, pid: int):
+    _, p = _pedido(request, pid)
+    caminho = _caminho_pdf(p)
+    if p["status"] != "pronto" or not caminho.is_file():
+        avisar(request, "O relatório deste pedido não está disponível. Peça de novo.", erro=True)
+        return RedirectResponse("/baixar", 303)
+    return FileResponse(caminho, filename=caminho.name, media_type="application/pdf",
+                        content_disposition_type="inline")
 
 
 # --------------------------------------------------------- admin: certificados
