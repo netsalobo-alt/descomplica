@@ -27,6 +27,7 @@ import base64
 import csv
 import getpass
 import gzip
+import http.client
 import json
 import os
 import re
@@ -77,6 +78,7 @@ def preparar_certificado(pfx_path: Path, senha: str, pasta_tmp: Path):
     print(f"Certificado: {cert.subject.rfc4514_string()}")
     print(f"Válido até:  {cert.not_valid_after_utc:%d/%m/%Y}")
     ctx = ssl.create_default_context()
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_3  # o ADN derruba conexões em TLS 1.2
     ctx.load_cert_chain(cert_pem, key_pem)
     return ctx
 
@@ -102,7 +104,7 @@ def consultar_lote(ctx, base, nsu, cnpj, tentativas=5):
                 time.sleep(espera)
                 continue
             sys.exit(f"Erro {e.code} do ADN para o CNPJ {cnpj}:\n{corpo[:1500]}")
-        except (urllib.error.URLError, TimeoutError) as e:
+        except (urllib.error.URLError, TimeoutError, http.client.HTTPException, ConnectionError) as e:
             if t < tentativas - 1:
                 time.sleep(10 * (t + 1))
                 continue

@@ -6,6 +6,7 @@ compartilham as notas com o ADN, então uma única integração atende todas.
 import base64
 import csv
 import gzip
+import http.client
 import json
 import re
 import shutil
@@ -71,6 +72,8 @@ class ContextoTLS:
             serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
             serialization.NoEncryption()))
         ctx = ssl.create_default_context()
+        # O ADN fecha a conexão sem resposta quando a negociação cai para TLS 1.2
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_3
         ctx.load_cert_chain(cert_pem, key_pem)
         shutil.rmtree(self.tmp, ignore_errors=True)  # já carregado na memória
         return ctx
@@ -108,7 +111,9 @@ def consultar_lote(ctx, base, nsu, cnpj, tentativas=5):
                 raise ErroADN("O governo recusou o certificado para este CNPJ. "
                               "Confira se o certificado é desta empresa ou se há procuração no portal nacional.")
             raise ErroADN(f"O ADN respondeu {e.code}: {corpo[:500]}")
-        except (urllib.error.URLError, TimeoutError, ssl.SSLError) as e:
+        except (urllib.error.URLError, TimeoutError, ssl.SSLError,
+                http.client.HTTPException, ConnectionError) as e:
+            # o ADN às vezes derruba a conexão sem responder (RemoteDisconnected): tenta de novo
             if t < tentativas - 1:
                 time.sleep(10 * (t + 1))
                 continue
