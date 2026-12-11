@@ -38,7 +38,7 @@ Em **Environment variables**, adicione:
 
 | Variável | Obrigatória | Exemplo / padrão |
 | --- | --- | --- |
-| `DOMINIO` | sim (Swarm) | `descomplica.nortetelecom.net.br` |
+| `DOMINIO` | não (Swarm) | padrão `descomplica.nortetelecom.net.br` |
 | `SECRET_KEY` | sim | o valor gerado no passo 1 |
 | `ADMIN_SENHA` | recomendado | senha inicial do admin (troca no 1º acesso). Se vazio, uma senha é gerada e aparece no log do container |
 | `ADMIN_USUARIO` | não | `admin` |

@@ -3,7 +3,7 @@
 # certresolver letsencryptresolver. Não publica portas (o Traefik faz o HTTPS).
 #
 # Variáveis (Portainer → Stacks → "Environment variables"):
-#   DOMINIO        (obrigatória) ex.: descomplica.nortetelecom.net.br (o DNS precisa apontar para o servidor)
+#   DOMINIO        (opcional)    padrão descomplica.nortetelecom.net.br (o DNS precisa apontar para o servidor)
 #   SECRET_KEY     (obrigatória) gere com: openssl rand -hex 32 — GUARDE: se mudar, os certificados A1 precisam ser reenviados
 #   ADMIN_SENHA    (recomendada) senha inicial do admin (troca obrigatória no 1º acesso). Vazia = gerada e mostrada no log
 #   ADMIN_USUARIO  (opcional)    padrão "admin"
@@ -32,7 +32,7 @@ services:
         condition: any
       labels:
         - traefik.enable=true
-        - traefik.http.routers.descomplica.rule=Host(`${DOMINIO:?Defina DOMINIO}`)
+        - traefik.http.routers.descomplica.rule=Host(`${DOMINIO:-descomplica.nortetelecom.net.br}`)
         - traefik.http.routers.descomplica.entrypoints=websecure
         - traefik.http.routers.descomplica.tls=true
         - traefik.http.routers.descomplica.tls.certresolver=letsencryptresolver
