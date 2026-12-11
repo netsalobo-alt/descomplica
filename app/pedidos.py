@@ -7,12 +7,14 @@ import traceback
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import adn, relatorio
+from . import adn, nfe, relatorio
 from .db import DATA_DIR, db
 from .seguranca import decifrar
 
 BASE_ADN = adn.ADN_HOMOLOG if os.environ.get("NFSE_AMBIENTE", "").lower() == "homologacao" else adn.ADN_PROD
 CACHE = DATA_DIR / "cache"
+CACHE_NFE = DATA_DIR / "cache_nfe"
+AMB_NFE = 2 if os.environ.get("NFSE_AMBIENTE", "").lower() == "homologacao" else 1
 ARQUIVOS = DATA_DIR / "arquivos"
 DIAS_GUARDAR = int(os.environ.get("DIAS_GUARDAR_ARQUIVOS", "30"))
 
@@ -49,7 +51,8 @@ def _executar(pid: int):
                 f"LEFT JOIN certificados c ON c.id = e.certificado_id WHERE e.id IN ({q})",
                 par["empresas"]).fetchall()
 
-        todas, nomes = [], {}
+        tipo = par.get("tipo", "nfse")
+        todas, nomes, avisos = [], {}, []
         for i, e in enumerate(empresas, 1):
             nomes[e["cnpj"]] = e["nome"]
             prefixo = f"{e['nome']} ({i}/{len(empresas)})"
@@ -58,6 +61,9 @@ def _executar(pid: int):
             _atualizar(pid, status="baixando", mensagem=f"{prefixo}: conectando ao sistema nacional...")
             pfx = decifrar(e["pfx_cifrado"])
             senha = decifrar(e["senha_cifrada"]).decode()
+            if tipo == "nfe":
+                todas += _nfe_empresa(pid, e, pfx, senha, prefixo, set(meses), par, avisos)
+                continue
             with _lock_cnpj(e["cnpj"]):
                 with adn.ContextoTLS(pfx, senha) as ctx:
                     adn.sincronizar(ctx, BASE_ADN, e["cnpj"], CACHE / e["cnpj"],
@@ -67,29 +73,61 @@ def _executar(pid: int):
 
         if not todas:
             _atualizar(pid, status="vazio", total_notas=0, autorizadas=0, canceladas=0,
-                       mensagem="Nenhuma nota encontrada nesse período.",
+                       mensagem=" ".join(["Nenhuma nota encontrada nesse período.", *avisos]),
                        concluido_em=time.strftime("%Y-%m-%d %H:%M:%S"))
             return
 
         _atualizar(pid, status="baixando", mensagem="Montando o arquivo .zip...")
         periodo = par["de"] if par["de"] == par["ate"] else f"{par['de']}_a_{par['ate']}"
-        nome_zip = f"NFSe_{periodo}_pedido{pid}.zip"
+        nome_zip = f"{'NFe_recebidas' if tipo == 'nfe' else 'NFSe'}_{periodo}_pedido{pid}.zip"
         _atualizar(pid, mensagem="Gerando o relatório em PDF...")
         pdf = relatorio.gerar_pdf(todas, ARQUIVOS / nome_zip.replace(".zip", ".pdf"), nomes,
-                                  par["de"], par["ate"], par.get("por", "emissao"))
+                                  par["de"], par["ate"], par.get("por", "emissao"), tipo=tipo)
         _atualizar(pid, mensagem="Montando o arquivo .zip...")
-        adn.gerar_zip(todas, ARQUIVOS / nome_zip, nomes, extras=[(pdf, "relatorio.pdf")])
+        (nfe if tipo == "nfe" else adn).gerar_zip(todas, ARQUIVOS / nome_zip, nomes, extras=[(pdf, "relatorio.pdf")])
         aut = sum(1 for n in todas if n["situacao"] == "autorizada")
         _atualizar(pid, status="pronto", arquivo=nome_zip, total_notas=len(todas),
                    autorizadas=aut, canceladas=len(todas) - aut,
-                   mensagem=f"{len(todas)} nota(s) prontas para baixar.",
+                   mensagem=" ".join([f"{len(todas)} nota(s) prontas para baixar.", *avisos]),
                    concluido_em=time.strftime("%Y-%m-%d %H:%M:%S"))
-    except (adn.ErroADN, ValueError) as e:
+    except (adn.ErroADN, nfe.ErroNFe, ValueError) as e:
         _atualizar(pid, status="erro", mensagem=str(e), concluido_em=time.strftime("%Y-%m-%d %H:%M:%S"))
     except Exception as e:  # noqa
         traceback.print_exc()
         _atualizar(pid, status="erro", mensagem=f"Erro inesperado: {e}",
                    concluido_em=time.strftime("%Y-%m-%d %H:%M:%S"))
+
+
+def _nfe_empresa(pid, e, pfx, senha, prefixo, meses, par, avisos):
+    """NF-e recebidas de uma empresa: sincroniza, dá ciência nas que vieram só com resumo e seleciona."""
+    pasta = CACHE_NFE / e["cnpj"]
+    progresso = lambda m: _atualizar(pid, mensagem=f"{prefixo}: {m}")  # noqa: E731
+    _atualizar(pid, mensagem=f"{prefixo}: consultando a SEFAZ...")
+    with _lock_cnpj("nfe:" + e["cnpj"]):
+        with adn.ContextoTLS(pfx, senha, tls12=True) as ctx:
+            r = nfe.sincronizar(ctx, e["cnpj"], pasta, progresso=progresso, amb=AMB_NFE)
+            if r["aviso"]:
+                avisos.append(f"{e['nome']}: {r['aviso']}")
+            notas = nfe.selecionar(e["cnpj"], pasta, meses, par.get("autorizadas", True), par.get("canceladas", True))
+            if par.get("ciencia"):
+                ja = nfe.ciencias_enviadas(pasta)
+                pendentes = [n["chave"] for n in notas
+                             if not n["completo"] and n["situacao"] == "autorizada"
+                             and not n["ciencia"] and n["chave"] not in ja]
+                if pendentes:
+                    progresso(f"dando ciência em {len(pendentes)} nota(s)...")
+                    chave_priv, cert, _ = adn.ler_pfx(pfx, senha)
+                    res = nfe.manifestar_ciencia(ctx, e["cnpj"], pendentes, chave_priv, cert, amb=AMB_NFE,
+                                                 progresso=progresso)
+                    nfe.registrar_ciencias(pasta, res["ok"])
+                    if res["ok"]:
+                        avisos.append(f"{e['nome']}: ciência registrada em {len(res['ok'])} nota(s); a SEFAZ "
+                                      "libera o XML completo delas; peça de novo daqui a pouco mais de 1 hora para trazê-los.")
+                    if res["erros"]:
+                        ch, motivo = next(iter(res["erros"].items()))
+                        avisos.append(f"{e['nome']}: {len(res['erros'])} nota(s) não aceitaram a ciência "
+                                      f"(ex.: {motivo}).")
+    return notas
 
 
 def retomar_pendentes():

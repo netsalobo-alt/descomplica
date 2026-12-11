@@ -258,13 +258,15 @@ async def baixar(request: Request):
     if not (aut or can):
         avisar(request, "Marque autorizadas, canceladas ou as duas.", erro=True)
         return RedirectResponse("/baixar", 303)
-    par = {"empresas": ids, "de": de, "ate": ate, "autorizadas": aut, "canceladas": can,
-           "por": "competencia" if form.get("por") == "competencia" else "emissao"}
+    tipo = "nfe" if form.get("tipo") == "nfe" else "nfse"
+    par = {"empresas": ids, "de": de, "ate": ate, "autorizadas": aut, "canceladas": can, "tipo": tipo,
+           "por": "competencia" if form.get("por") == "competencia" and tipo == "nfse" else "emissao",
+           "ciencia": tipo == "nfe" and bool(form.get("ciencia"))}
     with db() as con:
         nomes = [r["nome"] for r in con.execute(
             f"SELECT nome FROM empresas WHERE id IN ({','.join('?' * len(ids))})", ids)]
         periodo = nome_mes(de) if de == ate else f"{nome_mes(de)} a {nome_mes(ate)}"
-        desc = f"{periodo} · {', '.join(nomes)}"
+        desc = f"{'NF-e recebidas' if tipo == 'nfe' else 'NFS-e emitidas'} · {periodo} · {', '.join(nomes)}"
         cur = con.execute("INSERT INTO pedidos (usuario_id, descricao, parametros, mensagem) VALUES (?,?,?,?)",
                           (u["id"], desc, json.dumps(par), "Na fila..."))
         pid = cur.lastrowid

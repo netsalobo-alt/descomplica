@@ -18,6 +18,9 @@
       <div><b id="n-aut" style="color:var(--highlight)">{{ p.autorizadas or 0 }}</b><span>autorizadas</span></div>
       <div><b id="n-can">{{ p.canceladas or 0 }}</b><span>canceladas</span></div>
     </div>
+    {% if p.mensagem and 'prontas para baixar.' in p.mensagem and p.mensagem|length > 40 %}
+    <p class="muted" style="max-width:620px;margin:0 auto 18px">{{ p.mensagem.split('prontas para baixar.', 1)[1] }}</p>
+    {% endif %}
     <a class="btn btn-cta btn-grande" href="/pedido/{{ p.id }}/arquivo">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16"/></svg>
       Baixar arquivo .zip</a>
@@ -32,6 +35,7 @@
     <div class="icone vazio"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#56677a" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></div>
     <h1>Nenhuma nota nesse período</h1>
     <p class="lead">{{ p.descricao }}</p>
+    {% if p.mensagem and p.mensagem|length > 40 %}<p class="muted">{{ p.mensagem }}</p>{% endif %}
     <a class="btn btn-sec" href="/baixar">Escolher outro mês</a>
   </div>
   <div id="v-erro" {{ 'hidden' if p.status != 'erro' }}>

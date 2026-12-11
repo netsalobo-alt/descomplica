@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block titulo %}Baixar notas{% endblock %}
 {% block conteudo %}
-<h1>Baixar notas de serviço</h1>
-<p class="lead">Escolha a empresa e o mês. Em poucos minutos o arquivo com os XMLs fica pronto.</p>
+<h1>Baixar notas fiscais</h1>
+<p class="lead">Escolha a empresa, o mês e o tipo de nota. Em poucos minutos o arquivo com os XMLs fica pronto.</p>
 
 {% if not empresas %}
 <div class="card"><h2>Nenhuma empresa cadastrada ainda</h2>
@@ -34,11 +34,19 @@
   </div>
   <div class="bloco">
     <div class="passo"><span class="n">3</span><h2>Quais notas?</h2></div>
+    <div class="opcoes" style="margin-bottom:16px">
+      <label class="chip"><input type="radio" name="tipo" value="nfse" checked><span>NFS-e emitidas (serviços)</span></label>
+      <label class="chip"><input type="radio" name="tipo" value="nfe"><span>NF-e recebidas (compras)</span></label>
+    </div>
     <div class="opcoes">
       <label class="chip"><input type="checkbox" name="autorizadas" value="1" checked><span>Autorizadas</span></label>
       <label class="chip"><input type="checkbox" name="canceladas" value="1" checked><span>Canceladas</span></label>
     </div>
-    <details class="mais"><summary>Mais opções</summary><div class="dentro">
+    <div id="op-nfe" hidden style="margin-top:16px">
+      <label class="chip"><input type="checkbox" name="ciencia" value="1" checked><span>Dar ciência da operação nas notas que vierem só com resumo</span></label>
+      <p class="muted small" style="margin-top:8px">A SEFAZ só entrega o XML completo de algumas NF-e depois que a empresa registra a ciência da operação (evento 210210, assinado com o certificado). O XML completo chega em até 1 hora: peça de novo depois.</p>
+    </div>
+    <details class="mais" id="op-nfse"><summary>Mais opções</summary><div class="dentro">
       <label class="campo" style="max-width:360px"><span>Considerar o mês pela data de</span>
         <select name="por"><option value="emissao">Emissão (padrão)</option><option value="competencia">Competência</option></select></label>
     </div></details>
@@ -78,6 +86,10 @@ if (f) {
   const ate = document.getElementById('campo-ate'), rot = document.getElementById('rot-de');
   f.querySelectorAll('input[name=modo]').forEach(r => r.addEventListener('change', () => {
     const p = f.modo.value === 'periodo'; ate.hidden = !p; rot.textContent = p ? 'De' : 'Mês';
+  }));
+  const opNfe = document.getElementById('op-nfe'), opNfse = document.getElementById('op-nfse');
+  f.querySelectorAll('input[name=tipo]').forEach(r => r.addEventListener('change', () => {
+    const n = f.tipo.value === 'nfe'; opNfe.hidden = !n; opNfse.hidden = n;
   }));
   f.addEventListener('submit', () => { const b = document.getElementById('btn-baixar'); b.disabled = true; b.lastChild.textContent = ' Enviando...'; });
 }

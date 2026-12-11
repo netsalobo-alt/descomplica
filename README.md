@@ -14,6 +14,8 @@ Funciona para **Belém, Ananindeua e Parauapebas** (e qualquer município no pad
 - **Baixar notas**: por mês ou período, autorizadas e/ou canceladas, pela data de emissão ou competência. O download roda em segundo plano e fica no histórico.
 - O `.zip` sai organizado em `CNPJ/AAAA-MM/autorizadas` e `canceladas` (com o XML do evento de cancelamento) e traz `resumo.csv` (abre no Excel).
 - Cache local: depois da primeira busca, só o que é novo é baixado do governo.
+- **Relatório em PDF** de cada pedido (lista das notas, totais por mês e por empresa), dentro do .zip e com botão na tela.
+- **NF-e recebidas (modelo 55)**: as notas de compra em que a empresa é destinatária, pelo serviço de Distribuição de DF-e do Ambiente Nacional (mesmo certificado A1). Notas que vêm só como resumo recebem a *Ciência da Operação* (evento 210210, opcional no pedido) e o XML completo chega numa busca seguinte. A SEFAZ só deixa buscar novidades de novo 1 hora depois de não haver mais documentos e só guarda os últimos 90 dias: peça com frequência. As NF-e e NFCom **emitidas** pela própria empresa não vêm por esse serviço.
 
 ## Instalar no Portainer
 

@@ -55,8 +55,9 @@ def info_certificado(pfx: bytes, senha: str) -> dict:
 class ContextoTLS:
     """Context manager: cria o contexto TLS mútuo e apaga a chave temporária ao sair."""
 
-    def __init__(self, pfx: bytes, senha: str):
-        self.pfx, self.senha = pfx, senha
+    def __init__(self, pfx: bytes, senha: str, tls12=False):
+        # ADN: só TLS 1.3 (em 1.2 ele derruba a conexão). SEFAZ/Ambiente Nacional da NF-e: só TLS 1.2.
+        self.pfx, self.senha, self.tls12 = pfx, senha, tls12
 
     def __enter__(self):
         from cryptography.hazmat.primitives import serialization
@@ -72,8 +73,10 @@ class ContextoTLS:
             serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
             serialization.NoEncryption()))
         ctx = ssl.create_default_context()
-        # O ADN fecha a conexão sem resposta quando a negociação cai para TLS 1.2
-        ctx.minimum_version = ssl.TLSVersion.TLSv1_3
+        if self.tls12:
+            ctx.minimum_version = ctx.maximum_version = ssl.TLSVersion.TLSv1_2
+        else:
+            ctx.minimum_version = ssl.TLSVersion.TLSv1_3
         ctx.load_cert_chain(cert_pem, key_pem)
         shutil.rmtree(self.tmp, ignore_errors=True)  # já carregado na memória
         return ctx
