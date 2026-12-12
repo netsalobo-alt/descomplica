@@ -365,7 +365,7 @@ def pedidos_limpar_erros(request: Request, csrf: str = Form("")):
 
 # ------------------------------------------------------------------- painel
 @app.get("/painel")
-def painel_view(request: Request, ano: str = "", grupo: str = "emitidas"):
+def painel_view(request: Request, ano: str = "", grupo: str = "emitidas", empresa: str = ""):
     u = exigir(request)
     anos = painel.anos_com_dados()
     if not re.fullmatch(r"\d{4}", ano or ""):
@@ -374,7 +374,8 @@ def painel_view(request: Request, ano: str = "", grupo: str = "emitidas"):
         anos = sorted({*anos, ano}, reverse=True)
     grupo = grupo if grupo in painel.GRUPOS else "emitidas"
     return render(request, "painel.html", u, ano=ano, anos=anos, grupo=grupo, grupos=painel.GRUPOS,
-                  d=painel.montar(ano, grupo), mes_curto=painel.MESES_CURTOS)
+                  d=painel.montar(ano, grupo, re.sub(r"\D", "", empresa)), mes_curto=painel.MESES_CURTOS,
+                  cor=painel.COR_CAT, rot=painel.ROTULO_CAT, curto=painel.CURTO_CAT)
 
 
 # --------------------------------------------------------- admin: certificados

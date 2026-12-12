@@ -120,6 +120,12 @@ class TestePainel(TesteExcluirPedido):
         self.assertIn("R$ 1.000,00", pg)
         self.assertIn("<svg", pg)
         self.assertIn("NortePlay", pg)
+        self.assertIn("NFCom · modelo 62", pg)
+        self.assertIn("NFS-e · modelo 13", pg)
+        self.assertIn("R$ 1.150,10", pg)  # total das duas empresas
+        so_np = self.c.get("/painel?ano=2026&empresa=10386926000110").text
+        self.assertIn("R$ 1.000,00", so_np)
+        self.assertNotIn("R$ 1.150,10", so_np)
         self.assertIn("Ainda sem números", self.c.get("/painel?ano=2020").text)
 
     def test_importa_pedidos_antigos(self):

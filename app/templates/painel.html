@@ -1,31 +1,43 @@
 {% extends "base.html" %}
 {% block titulo %}Painel{% endblock %}
 {% block conteudo %}
+{% macro url(a=ano, g=grupo, e=d.empresa) %}/painel?ano={{ a }}&grupo={{ g }}{% if e %}&empresa={{ e }}{% endif %}{% endmacro %}
 <h1>Painel</h1>
-<p class="lead">Quantidade e valor das notas por CNPJ, mês a mês. Os números vêm dos pedidos que você baixa: cada pedido pronto atualiza os meses que ele cobriu.</p>
+<p class="lead">Quantidade e valor das notas, mês a mês. Cada pedido pronto atualiza os meses que ele cobriu.</p>
 
-<form class="filtros" method="get" action="/painel">
-  <label class="campo"><span>Ano</span>
-    <select name="ano" onchange="this.form.submit()">{% for a in anos %}<option value="{{ a }}" {{ 'selected' if a == ano }}>{{ a }}</option>{% endfor %}</select></label>
-  <label class="campo"><span>Notas</span>
-    <select name="grupo" onchange="this.form.submit()">{% for k, g in grupos.items() %}<option value="{{ k }}" {{ 'selected' if k == grupo }}>{{ g[0] }}</option>{% endfor %}</select></label>
-  <noscript><button class="btn btn-sec btn-mini">Ver</button></noscript>
-</form>
+<div class="painel-filtros">
+  {% if d.empresas %}
+  <div class="chips" role="group" aria-label="Empresa">
+    <span class="small muted">Empresa</span>
+    <a class="chip {{ 'on' if not d.empresa }}" href="{{ url(e='') }}">Todas</a>
+    {% for c, nome in d.empresas %}<a class="chip {{ 'on' if d.empresa == c }}" href="{{ url(e=c) }}" title="{{ c|cnpj }}">{{ nome }}</a>{% endfor %}
+  </div>
+  {% endif %}
+  <form method="get" action="/painel" class="chips">
+    {% if d.empresa %}<input type="hidden" name="empresa" value="{{ d.empresa }}">{% endif %}
+    <select name="grupo" onchange="this.form.submit()" aria-label="Notas">{% for k, g in grupos.items() %}<option value="{{ k }}" {{ 'selected' if k == grupo }}>{{ g[0] }}</option>{% endfor %}</select>
+    <select name="ano" onchange="this.form.submit()" aria-label="Ano">{% for a in anos %}<option value="{{ a }}" {{ 'selected' if a == ano }}>{{ a }}</option>{% endfor %}</select>
+    <noscript><button class="btn btn-sec btn-mini">Ver</button></noscript>
+  </form>
+</div>
 
-{% if not d.empresas %}
+{% if not d.grafico %}
 <div class="card">
   <h2>Ainda sem números de {{ ano }}</h2>
   <p class="muted">Baixe as notas de um mês em <a href="/baixar">Baixar notas</a> ({{ d.rotulo|lower }}). Quando o pedido ficar pronto, os totais aparecem aqui.</p>
 </div>
 {% else %}
-<div class="tiles">
-  {% for c in d.empresas %}{% set t = d.tot[c] %}
-  <div class="card tile">
-    <div class="tile-nome"><span class="amostra" style="background:{{ d.cor.get(c, '#257de0') }}"></span>{{ d.nomes.get(c, c|cnpj) }}</div>
-    <div class="small muted">{{ c|cnpj }} · {{ t.meses }} {{ 'mês' if t.meses == 1 else 'meses' }} com dados em {{ ano }}</div>
-    <div class="tile-valor">{{ t.valor|moeda }}</div>
-    <div class="small"><strong>{{ '{:,}'.format(t.notas).replace(',', '.') }}</strong> notas autorizadas{% if t.canceladas %} · {{ t.canceladas }} canceladas{% endif %}</div>
-    {% if d.cats|length > 1 %}<div class="small muted tile-cats">{% for k in d.cats %}{% set pc = t.por_cat[k] %}{% if pc[0] %}<span>{{ k }}: {{ pc[0] }} · {{ pc[1]|moeda }}</span>{% endif %}{% endfor %}</div>{% endif %}
+<div class="kpis">
+  <div class="kpi kpi-total">
+    <div class="kpi-rot">Total em {{ ano }} · {{ d.nome_empresa }}</div>
+    <div class="kpi-valor">{{ d.total.valor|moeda }}</div>
+    <div class="kpi-sub">{{ '{:,}'.format(d.total.notas).replace(',', '.') }} notas autorizadas{% if d.total.canceladas %} · {{ d.total.canceladas }} canceladas{% endif %}</div>
+  </div>
+  {% for k in d.cats %}{% set t = d.por_cat[k] %}
+  <div class="kpi" style="--cor: {{ cor[k] }}">
+    <div class="kpi-rot">{{ rot[k] }}</div>
+    <div class="kpi-valor">{{ t.valor|moeda if t.notas else '—' }}</div>
+    <div class="kpi-sub">{% if t.notas %}{{ '{:,}'.format(t.notas).replace(',', '.') }} notas{% if t.canceladas %} · {{ t.canceladas }} canc.{% endif %}{% else %}sem notas baixadas{% endif %}</div>
   </div>
   {% endfor %}
 </div>
@@ -33,31 +45,32 @@
 <div class="card">
   <div class="acoes" style="justify-content:space-between;margin-bottom:8px">
     <h2 style="margin:0">Valor das notas autorizadas por mês</h2>
-    {% if d.empresas|length > 1 %}<div class="legenda">{% for c in d.empresas %}<span><span class="amostra" style="background:{{ d.cor.get(c) }}"></span>{{ d.nomes.get(c, c|cnpj) }}</span>{% endfor %}</div>{% endif %}
+    {% if d.cats|length > 1 %}<div class="legenda">{% for k in d.cats %}<span><span class="amostra" style="background:{{ cor[k] }}"></span>{{ curto[k] }}</span>{% endfor %}</div>{% endif %}
   </div>
   <div class="rolar">{{ d.grafico|safe }}</div>
-  <p class="small muted" style="margin:8px 0 0">Passe o mouse numa barra para ver o valor. Mês sem barra = mês ainda não baixado (ou sem notas).</p>
+  <p class="small muted" style="margin:8px 0 0">Passe o mouse numa barra para ver o valor. Mês sem barra = ainda não baixado (ou sem notas).</p>
 </div>
 
 <div class="card">
   <h2>Mês a mês</h2>
   <div class="rolar"><table class="tabela tabela-num">
     <thead>
-      <tr><th rowspan="2">Mês</th>{% for c in d.empresas %}<th colspan="2" class="grupo">{{ d.nomes.get(c, c|cnpj) }}</th>{% endfor %}</tr>
-      <tr>{% for c in d.empresas %}<th class="num">Notas</th><th class="num">Valor</th>{% endfor %}</tr>
+      <tr><th rowspan="2">Mês</th>{% for k in d.cats %}<th colspan="2" class="grupo"><span class="amostra" style="background:{{ cor[k] }}"></span> {{ curto[k] }}</th>{% endfor %}{% if d.cats|length > 1 %}<th colspan="2" class="grupo">Total</th>{% endif %}</tr>
+      <tr>{% for k in d.cats %}<th class="num">Notas</th><th class="num">Valor</th>{% endfor %}{% if d.cats|length > 1 %}<th class="num">Notas</th><th class="num">Valor</th>{% endif %}</tr>
     </thead>
     <tbody>
-    {% for m in d.meses %}
+    {% for m in d.meses %}{% set pm = d.por_mes[m] %}
     <tr>
-      <td>{{ mes_curto[m[5:]|int - 1] }}/{{ m[:4] }}</td>
-      {% for c in d.empresas %}{% set x = d.cel.get((c, m)) %}
+      <td>{{ mes_curto[loop.index0] }}/{{ m[:4] }}</td>
+      {% for k in d.cats %}{% set x = d.cel.get((m, k)) %}
       {% if x %}<td class="num">{{ x.notas }}{% if x.canceladas %} <span class="muted small">(+{{ x.canceladas }} canc.)</span>{% endif %}</td><td class="num">{{ x.valor|moeda }}</td>
       {% else %}<td class="num muted">—</td><td class="num muted">—</td>{% endif %}
       {% endfor %}
+      {% if d.cats|length > 1 %}{% if pm.tem %}<td class="num"><strong>{{ pm.notas }}</strong></td><td class="num"><strong>{{ pm.valor|moeda }}</strong></td>{% else %}<td class="num muted">—</td><td class="num muted">—</td>{% endif %}{% endif %}
     </tr>
     {% endfor %}
     </tbody>
-    <tfoot><tr><td><strong>Total {{ ano }}</strong></td>{% for c in d.empresas %}<td class="num"><strong>{{ d.tot[c].notas }}</strong></td><td class="num"><strong>{{ d.tot[c].valor|moeda }}</strong></td>{% endfor %}</tr></tfoot>
+    <tfoot><tr><td><strong>Total {{ ano }}</strong></td>{% for k in d.cats %}<td class="num"><strong>{{ d.por_cat[k].notas }}</strong></td><td class="num"><strong>{{ d.por_cat[k].valor|moeda }}</strong></td>{% endfor %}{% if d.cats|length > 1 %}<td class="num"><strong>{{ d.total.notas }}</strong></td><td class="num"><strong>{{ d.total.valor|moeda }}</strong></td>{% endif %}</tr></tfoot>
   </table></div>
   <p class="small muted" style="margin:12px 0 0">“—” = mês ainda não baixado. Valor = só notas autorizadas (NFS-e: valor do serviço). Baixar o mesmo mês de novo substitui os números, não soma em dobro.{% if d.ultima %} Última atualização: {{ d.ultima|data }}.{% endif %}</p>
 </div>
