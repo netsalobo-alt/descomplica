@@ -2,6 +2,7 @@ import datetime as dt
 import json
 import os
 import re
+from urllib.parse import urlencode
 import secrets
 from pathlib import Path
 
@@ -366,7 +367,7 @@ def pedidos_limpar_erros(request: Request, csrf: str = Form("")):
 
 # ------------------------------------------------------------------- painel
 @app.get("/painel")
-def painel_view(request: Request, ano: str = "", grupo: str = "emitidas", empresa: str = ""):
+def painel_view(request: Request, ano: str = "", grupo: str = "emitidas", empresa: str = "", mes: str = ""):
     u = exigir(request)
     anos = painel.anos_com_dados()
     if not re.fullmatch(r"\d{4}", ano or ""):
@@ -374,8 +375,12 @@ def painel_view(request: Request, ano: str = "", grupo: str = "emitidas", empres
     if ano not in anos:
         anos = sorted({*anos, ano}, reverse=True)
     grupo = grupo if grupo in painel.GRUPOS else "emitidas"
+    empresa = re.sub(r"\D", "", empresa)
     return render(request, "painel.html", u, ano=ano, anos=anos, grupo=grupo, grupos=painel.GRUPOS,
-                  d=painel.montar(ano, grupo, re.sub(r"\D", "", empresa)), mes_curto=painel.MESES_CURTOS,
+                  d=painel.montar(ano, grupo, empresa, f"{ano}-{mes}" if re.fullmatch(r"(0[1-9]|1[0-2])", mes) else "",
+                                  link=lambda m: "/painel?" + urlencode({k: v for k, v in (
+                                      ("ano", ano), ("grupo", grupo), ("empresa", empresa), ("mes", m[5:])) if v})),
+                  mes_curto=painel.MESES_CURTOS,
                   cor=painel.COR_CAT, rot=painel.ROTULO_CAT, curto=painel.CURTO_CAT)
 
 

@@ -179,3 +179,11 @@ details.mais .dentro { padding-top: 16px; }
 .tabela-num .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tabela-num th.grupo { text-transform: none; letter-spacing: 0; font-size: 14px; color: var(--ink); text-align: center; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .tabela-num tfoot td { border-top: 2px solid var(--line); padding: 14px 12px; }
+.kpi-var { font-size: 13px; color: var(--lime-light); margin-top: 6px; font-weight: 700; }
+.grafico .apagado { opacity: .28; }
+.grafico .mes-link { cursor: pointer; }
+.grafico .alvo-mes { fill: transparent; }
+.grafico .mes-link:hover .alvo-mes { fill: rgba(0, 55, 90, .04); }
+.grafico .mes-link.sel .alvo-mes { fill: rgba(0, 55, 90, .06); }
+.grafico .eixo-sel { fill: var(--ink); font-weight: 800; }
+.tabela-num tr.linha-sel td { background: #eef4fa; font-weight: 700; }

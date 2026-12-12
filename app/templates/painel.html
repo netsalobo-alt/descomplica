@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}Painel{% endblock %}
 {% block conteudo %}
-{% macro url(a=ano, g=grupo, e=d.empresa) %}/painel?ano={{ a }}&grupo={{ g }}{% if e %}&empresa={{ e }}{% endif %}{% endmacro %}
+{% macro url(a=ano, g=grupo, e=d.empresa, m=d.mes[5:]) %}/painel?ano={{ a }}&grupo={{ g }}{% if e %}&empresa={{ e }}{% endif %}{% if m %}&mes={{ m }}{% endif %}{% endmacro %}
 <h1>Painel</h1>
 <p class="lead">Quantidade e valor das notas, mês a mês. Cada pedido pronto atualiza os meses que ele cobriu.</p>
 
@@ -16,7 +16,10 @@
   <form method="get" action="/painel" class="chips">
     {% if d.empresa %}<input type="hidden" name="empresa" value="{{ d.empresa }}">{% endif %}
     <select name="grupo" onchange="this.form.submit()" aria-label="Notas">{% for k, g in grupos.items() %}<option value="{{ k }}" {{ 'selected' if k == grupo }}>{{ g[0] }}</option>{% endfor %}</select>
-    <select name="ano" onchange="this.form.submit()" aria-label="Ano">{% for a in anos %}<option value="{{ a }}" {{ 'selected' if a == ano }}>{{ a }}</option>{% endfor %}</select>
+    <select name="mes" onchange="this.form.submit()" aria-label="Mês">
+      <option value="">Ano todo</option>{% for m in d.meses %}<option value="{{ m[5:] }}" {{ 'selected' if m == d.mes }}{{ ' disabled' if not d.por_mes[m].tem and m != d.mes }}>{{ mes_curto[loop.index0] }}{{ '' if d.por_mes[m].tem else ' (sem dados)' }}</option>{% endfor %}
+    </select>
+    <select name="ano" onchange="this.form.mes.value='';this.form.submit()" aria-label="Ano">{% for a in anos %}<option value="{{ a }}" {{ 'selected' if a == ano }}>{{ a }}</option>{% endfor %}</select>
     <noscript><button class="btn btn-sec btn-mini">Ver</button></noscript>
   </form>
 </div>
@@ -27,17 +30,19 @@
   <p class="muted">Baixe as notas de um mês em <a href="/baixar">Baixar notas</a> ({{ d.rotulo|lower }}). Quando o pedido ficar pronto, os totais aparecem aqui.</p>
 </div>
 {% else %}
+{% if d.mes and not d.total.tem %}<div class="aviso info">{{ d.periodo }} ainda não foi baixado{{ ' para ' ~ d.nome_empresa if d.empresa }}. Baixe em <a href="/baixar">Baixar notas</a> para ver os números.</div>{% endif %}
 <div class="kpis">
   <div class="kpi kpi-total">
-    <div class="kpi-rot">Total em {{ ano }} · {{ d.nome_empresa }}</div>
+    <div class="kpi-rot">Total {{ 'de' if d.mes else 'em' }} {{ d.periodo }} · {{ d.nome_empresa }}</div>
     <div class="kpi-valor">{{ d.total.valor|moeda }}</div>
     <div class="kpi-sub">{{ d.total.notas|milhar }} notas autorizadas{% if d.total.canceladas %} · {{ d.total.canceladas }} canceladas{% endif %}</div>
+    {% if d.total.variacao is not none %}<div class="kpi-var">{{ '▲' if d.total.variacao >= 0 else '▼' }} {{ '%+.1f'|format(d.total.variacao)|replace('.', ',') }}% sobre o mês anterior</div>{% endif %}
   </div>
   {% for k in d.cats %}{% set t = d.por_cat[k] %}
   <div class="kpi" style="--cor: {{ cor[k] }}">
     <div class="kpi-rot">{{ rot[k] }}</div>
     <div class="kpi-valor">{{ t.valor|moeda if t.notas else '—' }}</div>
-    <div class="kpi-sub">{% if t.notas %}{{ t.notas|milhar }} notas{% if t.canceladas %} · {{ t.canceladas }} canc.{% endif %}{% else %}sem notas baixadas{% endif %}</div>
+    <div class="kpi-sub">{% if t.notas %}{{ t.notas|milhar }} notas{% if t.canceladas %} · {{ t.canceladas }} canc.{% endif %}{% else %}sem notas{{ '' if d.mes else ' baixadas' }}{% endif %}</div>
   </div>
   {% endfor %}
 </div>
@@ -48,7 +53,7 @@
     {% if d.cats|length > 1 %}<div class="legenda">{% for k in d.cats %}<span><span class="amostra" style="background:{{ cor[k] }}"></span>{{ curto[k] }}</span>{% endfor %}</div>{% endif %}
   </div>
   <div class="rolar">{{ d.grafico|safe }}</div>
-  <p class="small muted" style="margin:8px 0 0">Passe o mouse numa barra para ver o valor. Mês sem barra = ainda não baixado (ou sem notas).</p>
+  <p class="small muted" style="margin:8px 0 0">Passe o mouse numa barra para ver o valor; clique num mês para filtrar por ele{% if d.mes %} (clique de novo, ou escolha “Ano todo”, para voltar){% endif %}. Mês sem barra = ainda não baixado (ou sem notas).</p>
 </div>
 
 <div class="card">
@@ -60,7 +65,7 @@
     </thead>
     <tbody>
     {% for m in d.meses %}{% set pm = d.por_mes[m] %}
-    <tr>
+    <tr class="{{ 'linha-sel' if m == d.mes }}">
       <td>{{ mes_curto[loop.index0] }}/{{ m[:4] }}</td>
       {% for k in d.cats %}{% set x = d.cel.get((m, k)) %}
       {% if x %}<td class="num">{{ x.notas|milhar }}{% if x.canceladas %} <span class="muted small">(+{{ x.canceladas }} canc.)</span>{% endif %}</td><td class="num">{{ x.valor|moeda }}</td>

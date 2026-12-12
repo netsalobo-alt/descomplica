@@ -38,8 +38,8 @@ def anos_com_dados() -> list[str]:
         return [r[0] for r in con.execute("SELECT DISTINCT substr(mes,1,4) FROM resumo_mensal ORDER BY 1 DESC")]
 
 
-def montar(ano: str, grupo: str, empresa: str = "") -> dict:
-    """Totais do ano por tipo de nota, de uma empresa (CNPJ) ou de todas somadas."""
+def montar(ano: str, grupo: str, empresa: str = "", mes: str = "", link=None) -> dict:
+    """Totais do ano (ou de um mês) por tipo de nota, de uma empresa (CNPJ) ou de todas somadas."""
     rotulo, cats = GRUPOS[grupo]
     with db() as con:
         empresas = con.execute("SELECT id, nome, cnpj FROM empresas ORDER BY id").fetchall()
@@ -61,20 +61,32 @@ def montar(ano: str, grupo: str, empresa: str = "") -> dict:
         c["notas"] += r["autorizadas"]
         c["valor"] += r["valor_centavos"]
         c["canceladas"] += r["canceladas"]
+    if mes not in meses:
+        mes = ""
     por_cat = {k: {"notas": 0, "valor": 0, "canceladas": 0} for k in cats}
     por_mes = {m: {"notas": 0, "valor": 0, "canceladas": 0, "tem": False} for m in meses}
     for (m, k), c in cel.items():
         for x in ("notas", "valor", "canceladas"):
-            por_cat[k][x] += c[x]
+            if not mes or m == mes:
+                por_cat[k][x] += c[x]
             por_mes[m][x] += c[x]
         por_mes[m]["tem"] = True
     total = {x: sum(v[x] for v in por_cat.values()) for x in ("notas", "valor", "canceladas")}
     total["meses"] = sum(1 for v in por_mes.values() if v["tem"])
+    # comparação com o mês anterior (só quando um mês está escolhido e os dois foram baixados)
+    total["variacao"] = None
+    if mes:
+        i = meses.index(mes)
+        ant = por_mes[meses[i - 1]] if i else None
+        if ant and ant["tem"] and ant["valor"] and por_mes[mes]["tem"]:
+            total["variacao"] = (por_mes[mes]["valor"] - ant["valor"]) / ant["valor"] * 100
+    total["tem"] = por_mes[mes]["tem"] if mes else bool(cel)
     ultima = max((r["atualizado_em"] or "" for r in linhas), default="")
-    return {"rotulo": rotulo, "cats": cats, "empresas": lista_emp, "empresa": empresa,
+    return {"rotulo": rotulo, "cats": cats, "empresas": lista_emp, "empresa": empresa, "mes": mes,
+            "periodo": f"{MESES_CURTOS[int(mes[5:]) - 1]}/{ano}" if mes else ano,
             "nome_empresa": nomes.get(empresa, "Todas as empresas") if empresa else "Todas as empresas",
             "meses": meses, "cel": cel, "por_cat": por_cat, "por_mes": por_mes, "total": total, "ultima": ultima,
-            "grafico": grafico(cats, meses, cel) if cel else ""}
+            "grafico": grafico(cats, meses, cel, mes, link) if cel else ""}
 
 
 def _escala(maximo: int) -> int:
@@ -95,8 +107,9 @@ def _barra(x, y, w, h, r=4):
             f"H{x + w - r:.1f}Q{x + w:.1f},{y:.1f} {x + w:.1f},{y + r:.1f}V{y + h:.1f}Z")
 
 
-def grafico(cats, meses, cel) -> str:
-    """Barras agrupadas: por mês, uma barra por tipo de nota (cor fixa por tipo)."""
+def grafico(cats, meses, cel, mes_sel="", link=None) -> str:
+    """Barras agrupadas: por mês, uma barra por tipo de nota (cor fixa por tipo). Com um mês escolhido,
+    os outros meses ficam apagados (ênfase). Clicar num mês filtra por ele (link(mes) -> url)."""
     L, T, W, H, B = 76, 16, 960, 320, 30  # margens: esquerda (eixo), topo, largura, altura, rodapé
     pw, ph = W - L - 8, H - T - B
     topo = _escala(max((c["valor"] for c in cel.values()), default=0))
@@ -112,8 +125,17 @@ def grafico(cats, meses, cel) -> str:
     bw = min(16.0, (gw - 18 - 2 * (n - 1)) / n)
     for mi, mes in enumerate(meses):
         x0 = L + gw * mi + (gw - (bw * n + 2 * (n - 1))) / 2
-        partes.append(f'<text x="{L + gw * mi + gw / 2:.1f}" y="{H - 8}" text-anchor="middle" class="eixo">'
-                      f'{MESES_CURTOS[mi]}</text>')
+        apagado = bool(mes_sel) and mes != mes_sel
+        tem = any((mes, c) in cel for c in cats)
+        if link and tem:
+            destino = link("" if mes == mes_sel else mes)
+            partes.append(f'<a href="{escape(destino)}" class="mes-link{" apagado" if apagado else ""}'
+                          f'{" sel" if mes == mes_sel else ""}" aria-label="Filtrar {MESES_CURTOS[mi]}/{mes[:4]}">'
+                          f'<rect x="{L + gw * mi:.1f}" y="{T}" width="{gw:.1f}" height="{ph + B}" class="alvo-mes"/>')
+        else:
+            partes.append(f'<g class="{"apagado" if apagado else ""}">')
+        partes.append(f'<text x="{L + gw * mi + gw / 2:.1f}" y="{H - 8}" text-anchor="middle" '
+                      f'class="eixo{" eixo-sel" if mes == mes_sel else ""}">{MESES_CURTOS[mi]}</text>')
         for ci, cat in enumerate(cats):
             c = cel.get((mes, cat))
             if not c or c["valor"] <= 0:
@@ -124,5 +146,6 @@ def grafico(cats, meses, cel) -> str:
             partes.append(f'<g class="marca"><title>{escape(dica)}</title>'
                           f'<rect x="{x - 1:.1f}" y="{T}" width="{bw + 2:.1f}" height="{ph}" class="alvo"/>'
                           f'<path d="{_barra(x, T + ph - h, bw, h)}" fill="{COR_CAT[cat]}"/></g>')
+        partes.append("</a>" if link and tem else "</g>")
     partes.append("</svg>")
     return "".join(partes)

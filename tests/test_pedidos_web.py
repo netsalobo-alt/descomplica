@@ -128,6 +128,17 @@ class TestePainel(TesteExcluirPedido):
         self.assertNotIn("R$ 1.150,10", so_np)
         self.assertIn("Ainda sem números", self.c.get("/painel?ano=2020").text)
 
+        # filtro de mês: outubro com outros números, novembro escolhido mostra só novembro
+        P.registrar_resumo(13, par, ["10386926000110"], ["2026-10"], [nota("10386926000110", "2026-10", "55", "800")])
+        nov = self.c.get("/painel?ano=2026&mes=11").text
+        self.assertIn("Total de nov/2026", nov)
+        self.assertIn("R$ 1.150,10", nov)
+        self.assertIn("+43,8% sobre o mês anterior", nov)  # 1.150,10 contra 800,00
+        self.assertIn('class="linha-sel"', nov)
+        self.assertIn("R$ 800,00", self.c.get("/painel?ano=2026&mes=10").text)
+        self.assertIn("ainda não foi baixado", self.c.get("/painel?ano=2026&mes=03").text)
+        self.assertIn("Total em 2026", self.c.get("/painel?ano=2026&mes=99").text)  # mês inválido = ano todo
+
     def test_importa_pedidos_antigos(self):
         import json, zipfile
         P = self.pedidos
