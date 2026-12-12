@@ -79,5 +79,49 @@ class TesteExcluirPedido(unittest.TestCase):
         self.assertEqual(len(self._restam()), 4)
 
 
+@unittest.skipUnless(PODE, "precisa de Python 3.10+ e httpx")
+class TestePainel(TesteExcluirPedido):
+    def test_excluir_um_e_limpar_erros(self):  # herdado: aqui não precisa
+        pass
+
+    def test_sem_csrf_nao_exclui(self):
+        pass
+
+    def test_resumo_soma_substitui_e_painel(self):
+        P = self.pedidos
+        with self.db() as con:
+            con.execute("DELETE FROM resumo_mensal")
+            con.execute("DELETE FROM empresas")
+            con.execute("INSERT INTO empresas (id, nome, cnpj) VALUES (1, 'Norte Telecom', '21154357000102'), "
+                        "(2, 'NortePlay', '10386926000110')")
+
+        def nota(cnpj, mes, modelo, valor, sit="autorizada"):
+            return {"cnpj": cnpj, "mes": mes, "modelo": modelo, "valor": valor, "situacao": sit}
+
+        par = {"tipo": "emitidas", "autorizadas": True, "canceladas": True}
+        todas = [nota("21154357000102", "2026-11", "62", "100.10"), nota("21154357000102", "2026-11", "62", "50"),
+                 nota("21154357000102", "2026-11", "62", "9", "cancelada"),
+                 nota("10386926000110", "2026-11", "55", "1000.00")]
+        P.registrar_resumo(10, par, ["21154357000102", "10386926000110"], ["2026-11"], todas)
+        # o mesmo mês de novo substitui (não soma em dobro)
+        P.registrar_resumo(11, par, ["21154357000102", "10386926000110"], ["2026-11"], todas)
+        with self.db() as con:
+            rows = {(r["cnpj"], r["categoria"]): tuple(r)[3:6] for r in con.execute("SELECT * FROM resumo_mensal")}
+        self.assertEqual(rows, {("21154357000102", "NFCom"): (2, 15010, 1), ("10386926000110", "NF-e"): (1, 100000, 0)})
+
+        # pedido só de canceladas não mexe nas autorizadas
+        P.registrar_resumo(12, {**par, "autorizadas": False}, ["21154357000102"], ["2026-11"], [])
+        with self.db() as con:
+            r = con.execute("SELECT * FROM resumo_mensal WHERE cnpj='21154357000102'").fetchone()
+        self.assertEqual((r["autorizadas"], r["valor_centavos"], r["canceladas"]), (2, 15010, 0))
+
+        pg = self.c.get("/painel?ano=2026").text
+        self.assertIn("R$ 150,10", pg)
+        self.assertIn("R$ 1.000,00", pg)
+        self.assertIn("<svg", pg)
+        self.assertIn("NortePlay", pg)
+        self.assertIn("Ainda sem números", self.c.get("/painel?ano=2020").text)
+
+
 if __name__ == "__main__":
     unittest.main()

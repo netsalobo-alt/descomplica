@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import adn, ixc, pedidos, seguranca
+from . import adn, ixc, painel, pedidos, seguranca
 
 ROTULO_TIPO = {"nfse": "NFS-e emitidas", "nfe": "NF-e recebidas", "emitidas": "NF-e/NFCom emitidas"}
 from .db import db, iniciar
@@ -86,6 +86,7 @@ def data_br(s):
 
 
 tpl.env.filters["data"] = data_br
+tpl.env.filters["moeda"] = painel.moeda
 
 
 @app.on_event("startup")
@@ -359,6 +360,20 @@ def pedidos_limpar_erros(request: Request, csrf: str = Form("")):
     n = sum(_apagar_pedido(dict(p)) for p in lista)
     avisar(request, f"{n} pedido{'s' if n != 1 else ''} com erro excluído{'s' if n != 1 else ''}.")
     return RedirectResponse("/baixar", 303)
+
+
+# ------------------------------------------------------------------- painel
+@app.get("/painel")
+def painel_view(request: Request, ano: str = "", grupo: str = "emitidas"):
+    u = exigir(request)
+    anos = painel.anos_com_dados()
+    if not re.fullmatch(r"\d{4}", ano or ""):
+        ano = anos[0] if anos else dt.date.today().strftime("%Y")
+    if ano not in anos:
+        anos = sorted({*anos, ano}, reverse=True)
+    grupo = grupo if grupo in painel.GRUPOS else "emitidas"
+    return render(request, "painel.html", u, ano=ano, anos=anos, grupo=grupo, grupos=painel.GRUPOS,
+                  d=painel.montar(ano, grupo), mes_curto=painel.MESES_CURTOS)
 
 
 # --------------------------------------------------------- admin: certificados

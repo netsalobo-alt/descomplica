@@ -148,3 +148,25 @@ details.mais .dentro { padding-top: 16px; }
 .senha-gerada { font: 700 22px/30px ui-monospace, Menlo, Consolas, monospace; background: var(--lime-light); padding: 6px 14px; border-radius: var(--r-sm); }
 [hidden] { display: none !important; }
 @media (max-width: 700px) { .esconde-mob { display: none; } }
+
+/* ---------- painel ---------- */
+.filtros { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
+.filtros .campo { min-width: 180px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; margin-bottom: 24px; }
+.tiles .card { margin-bottom: 0; }
+.tile-nome { font-weight: 800; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+.tile-valor { font-size: 32px; line-height: 40px; font-weight: 800; letter-spacing: -.02em; margin: 12px 0 4px; }
+.tile-cats { display: flex; flex-direction: column; margin-top: 8px; }
+.amostra { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.legenda { display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; }
+.legenda > span { display: inline-flex; align-items: center; gap: 6px; }
+.grafico { width: 100%; min-width: 640px; height: auto; display: block; }
+.grafico .grade { stroke: var(--line); stroke-width: 1; }
+.grafico .base { stroke: var(--line-strong); stroke-width: 1; }
+.grafico .eixo { font-size: 12px; fill: var(--ink-muted); font-family: var(--font); }
+.grafico .alvo { fill: transparent; }
+.grafico .marca:hover path { filter: brightness(.9); }
+.grafico .marca:hover .alvo { fill: rgba(0, 41, 70, .05); }
+.tabela-num .num { text-align: right; white-space: nowrap; }
+.tabela-num th.grupo { text-align: center; border-bottom: 1px solid var(--line); }
+.tabela-num tfoot td { border-top: 2px solid var(--line); padding: 14px 12px; }

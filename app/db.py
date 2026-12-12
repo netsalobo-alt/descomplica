@@ -51,6 +51,18 @@ CREATE TABLE IF NOT EXISTS pedidos (
   criado_em TEXT DEFAULT (datetime('now','localtime')),
   concluido_em TEXT
 );
+-- painel: totais por CNPJ, mês e tipo de nota, do último pedido pronto que cobriu aquele mês
+CREATE TABLE IF NOT EXISTS resumo_mensal (
+  cnpj TEXT NOT NULL,
+  mes TEXT NOT NULL,
+  categoria TEXT NOT NULL,
+  autorizadas INTEGER NOT NULL DEFAULT 0,
+  valor_centavos INTEGER NOT NULL DEFAULT 0,
+  canceladas INTEGER NOT NULL DEFAULT 0,
+  pedido_id INTEGER,
+  atualizado_em TEXT DEFAULT (datetime('now','localtime')),
+  PRIMARY KEY (cnpj, mes, categoria)
+);
 """
 
 

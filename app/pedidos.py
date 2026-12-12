@@ -85,6 +85,11 @@ def _executar(pid: int):
             todas += adn.selecionar(e["cnpj"], CACHE / e["cnpj"], set(meses), par.get("por", "emissao"),
                                     par.get("autorizadas", True), par.get("canceladas", True))
 
+        try:
+            registrar_resumo(pid, par, [e["cnpj"] for e in empresas], meses, todas)
+        except Exception:  # o painel nunca derruba o pedido
+            traceback.print_exc()
+
         if not todas:
             _atualizar(pid, status="vazio", total_notas=0, autorizadas=0, canceladas=0,
                        mensagem=" ".join(["Nenhuma nota encontrada nesse período.", *avisos]),
@@ -110,6 +115,58 @@ def _executar(pid: int):
         traceback.print_exc()
         _atualizar(pid, status="erro", mensagem=f"Erro inesperado: {e}",
                    concluido_em=time.strftime("%Y-%m-%d %H:%M:%S"))
+
+
+CATEGORIAS = {"nfse": ["NFS-e"], "emitidas": ["NF-e", "NFCom"], "nfe": ["NF-e recebidas"]}
+
+
+def categoria(tipo, n) -> str:
+    if tipo == "emitidas":
+        return "NFCom" if n.get("modelo") == "62" else "NF-e"
+    return CATEGORIAS.get(tipo, ["NFS-e"])[0]
+
+
+def valor_nota(tipo, n) -> int:
+    """Valor da nota em centavos (NFS-e: valor do serviço; NF-e/NFCom: valor total)."""
+    v = relatorio._dec(n.get("valor_servico") if tipo == "nfse" else n.get("valor"))
+    return int((v * 100).to_integral_value())
+
+
+def registrar_resumo(pid, par, cnpjs, meses, todas):
+    """Grava no painel os totais do pedido. Cada CNPJ/mês/tipo fica com o último pedido que o cobriu
+    (pedir o mesmo mês de novo substitui, não soma em dobro). Se o pedido não incluiu autorizadas ou
+    canceladas, mantém o que já havia dessa parte."""
+    tipo = par.get("tipo", "nfse")
+    aut_ok, canc_ok = par.get("autorizadas", True), par.get("canceladas", True)
+    soma = {}
+    for n in todas:
+        k = (n["cnpj"], n["mes"], categoria(tipo, n))
+        a, v, c = soma.get(k, (0, 0, 0))
+        if n["situacao"] == "autorizada":
+            soma[k] = (a + 1, v + valor_nota(tipo, n), c)
+        else:
+            soma[k] = (a, v, c + 1)
+    with db() as con:
+        for cnpj in cnpjs:
+            for mes in meses:
+                for cat in CATEGORIAS.get(tipo, ["NFS-e"]):
+                    a, v, c = soma.get((cnpj, mes, cat), (0, 0, 0))
+                    ant = con.execute("SELECT * FROM resumo_mensal WHERE cnpj=? AND mes=? AND categoria=?",
+                                      (cnpj, mes, cat)).fetchone()
+                    if ant is not None:
+                        if not aut_ok:
+                            a, v = ant["autorizadas"], ant["valor_centavos"]
+                        if not canc_ok:
+                            c = ant["canceladas"]
+                    if not a and not c:
+                        con.execute("DELETE FROM resumo_mensal WHERE cnpj=? AND mes=? AND categoria=?", (cnpj, mes, cat))
+                        continue
+                    con.execute(
+                        "INSERT INTO resumo_mensal (cnpj, mes, categoria, autorizadas, valor_centavos, canceladas, pedido_id, atualizado_em) "
+                        "VALUES (?,?,?,?,?,?,?,datetime('now','localtime')) ON CONFLICT(cnpj, mes, categoria) DO UPDATE SET "
+                        "autorizadas=excluded.autorizadas, valor_centavos=excluded.valor_centavos, canceladas=excluded.canceladas, "
+                        "pedido_id=excluded.pedido_id, atualizado_em=excluded.atualizado_em",
+                        (cnpj, mes, cat, a, v, c, pid))
 
 
 def _nfe_empresa(pid, e, pfx, senha, prefixo, meses, par, avisos):

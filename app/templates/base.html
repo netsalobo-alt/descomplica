@@ -15,6 +15,7 @@
   <nav class="menu">
     {% set p = request.url.path %}
     <a href="/baixar" class="{{ 'ativo' if p.startswith('/baixar') or p.startswith('/pedido') }}">Baixar notas</a>
+    <a href="/painel" class="{{ 'ativo' if p.startswith('/painel') }}">Painel</a>
     {% if user and user.admin %}
     <a href="/admin/empresas" class="{{ 'ativo' if p.startswith('/admin/empresas') }}">Empresas</a>
     <a href="/admin/certificados" class="{{ 'ativo' if p.startswith('/admin/certificados') }}">Certificados</a>
