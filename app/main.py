@@ -87,6 +87,7 @@ def data_br(s):
 
 tpl.env.filters["data"] = data_br
 tpl.env.filters["moeda"] = painel.moeda
+tpl.env.filters["milhar"] = lambda n: f"{int(n or 0):,}".replace(",", ".")
 
 
 @app.on_event("startup")
