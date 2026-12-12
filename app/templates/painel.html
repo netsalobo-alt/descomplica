@@ -9,8 +9,8 @@
   {% if d.empresas %}
   <div class="chips" role="group" aria-label="Empresa">
     <span class="small muted">Empresa</span>
-    <a class="chip {{ 'on' if not d.empresa }}" href="{{ url(e='') }}">Todas</a>
-    {% for c, nome in d.empresas %}<a class="chip {{ 'on' if d.empresa == c }}" href="{{ url(e=c) }}" title="{{ c|cnpj }}">{{ nome }}</a>{% endfor %}
+    <a class="chip-link {{ 'on' if not d.empresa }}" href="{{ url(e='') }}">Todas</a>
+    {% for c, nome in d.empresas %}<a class="chip-link {{ 'on' if d.empresa == c }}" href="{{ url(e=c) }}" title="{{ c|cnpj }}">{{ nome }}</a>{% endfor %}
   </div>
   {% endif %}
   <form method="get" action="/painel" class="chips">
