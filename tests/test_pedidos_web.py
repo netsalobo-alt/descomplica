@@ -122,6 +122,24 @@ class TestePainel(TesteExcluirPedido):
         self.assertIn("NortePlay", pg)
         self.assertIn("Ainda sem números", self.c.get("/painel?ano=2020").text)
 
+    def test_importa_pedidos_antigos(self):
+        import json, zipfile
+        P = self.pedidos
+        with self.db() as con:
+            con.execute("DELETE FROM resumo_mensal")
+            con.execute("DELETE FROM empresas")
+            con.execute("INSERT INTO empresas (id, nome, cnpj) VALUES (1, 'Norte Telecom', '21154357000102')")
+            con.execute("UPDATE pedidos SET parametros = ? WHERE arquivo = 'Z_pedido.zip'",
+                        (json.dumps({"empresas": [1], "de": "2026-10", "ate": "2026-10", "tipo": "nfse"}),))
+        csv_txt = "\ufeffcnpj;empresa;mes;situacao;valor_servico\n21154357000102;N;2026-10;autorizada;80.50\n"
+        with zipfile.ZipFile(P.ARQUIVOS / "Z_pedido.zip", "w") as z:
+            z.writestr("resumo.csv", csv_txt.encode("utf-8"))
+        self.assertEqual(P.importar_pedidos_antigos(), 1)
+        self.assertEqual(P.importar_pedidos_antigos(), 0)  # só na primeira vez
+        with self.db() as con:
+            r = con.execute("SELECT * FROM resumo_mensal").fetchone()
+        self.assertEqual((r["categoria"], r["autorizadas"], r["valor_centavos"]), ("NFS-e", 1, 8050))
+
 
 if __name__ == "__main__":
     unittest.main()

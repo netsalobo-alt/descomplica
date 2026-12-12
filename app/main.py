@@ -101,6 +101,7 @@ def ao_iniciar():
             if not os.environ.get("ADMIN_SENHA"):
                 print(f"\n*** Usuário inicial: {u}  senha: {s}  (troque no primeiro acesso) ***\n", flush=True)
     pedidos.limpar_antigos()
+    pedidos.importar_pedidos_antigos()
     pedidos.retomar_pendentes()
 
 

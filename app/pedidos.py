@@ -169,6 +169,35 @@ def registrar_resumo(pid, par, cnpjs, meses, todas):
                         (cnpj, mes, cat, a, v, c, pid))
 
 
+def importar_pedidos_antigos():
+    """Na primeira vez (painel vazio), preenche o painel com os pedidos prontos de antes dele existir,
+    lendo o resumo.csv que vai dentro de cada .zip. Do mais antigo para o mais novo."""
+    import csv
+    import io
+    import zipfile
+    with db() as con:
+        if con.execute("SELECT 1 FROM resumo_mensal LIMIT 1").fetchone():
+            return 0
+        lista = con.execute("SELECT * FROM pedidos WHERE status = 'pronto' AND arquivo IS NOT NULL ORDER BY id").fetchall()
+        cnpj_de = {r["id"]: r["cnpj"] for r in con.execute("SELECT id, cnpj FROM empresas")}
+    feitos = 0
+    for p in lista:
+        caminho = ARQUIVOS / p["arquivo"]
+        if not caminho.is_file():
+            continue
+        try:
+            par = json.loads(p["parametros"])
+            with zipfile.ZipFile(caminho) as z:
+                texto = z.read("resumo.csv").decode("utf-8-sig")
+            todas = list(csv.DictReader(io.StringIO(texto), delimiter=";"))
+            cnpjs = [cnpj_de[i] for i in par["empresas"] if i in cnpj_de]
+            registrar_resumo(p["id"], par, cnpjs, adn.meses_entre(par["de"], par["ate"]), todas)
+            feitos += 1
+        except Exception:  # noqa: um pedido antigo com problema não impede os outros
+            traceback.print_exc()
+    return feitos
+
+
 def _nfe_empresa(pid, e, pfx, senha, prefixo, meses, par, avisos):
     """NF-e recebidas de uma empresa: sincroniza, dá ciência nas que vieram só com resumo e seleciona."""
     pasta = CACHE_NFE / e["cnpj"]
